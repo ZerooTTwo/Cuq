@@ -7,7 +7,7 @@
 #include <QImageReader>
 #include <QProcess>
 #include <QSet>
-#include <QTemporaryFile>
+#include <QFile>
 #include <QUrl>
 
 #ifdef Q_OS_WIN
@@ -131,8 +131,14 @@ bool flushFallback(QString *error)
     fallbackActive = false;
     fallbackText.clear();
 
-    QTemporaryFile file(QDir::tempPath() + QStringLiteral("/cuq-registry-XXXXXX.reg"));
-    if (!file.open()) {
+    QFile file;
+    const QString fileName = QStringLiteral("cuq-registry-%1.reg").arg(QCoreApplication::applicationPid());
+    for (const QString &directory : {QDir::tempPath(), QCoreApplication::applicationDirPath()}) {
+        file.setFileName(QDir(directory).filePath(fileName));
+        if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            break;
+    }
+    if (!file.isOpen()) {
         if (error)
             *error = QStringLiteral("无法创建注册表脚本临时文件：%1").arg(file.errorString());
         return false;
@@ -157,8 +163,10 @@ bool flushFallback(QString *error)
             *error = QStringLiteral("Windows 拒绝写入图片关联注册表（reg.exe：%1），请检查安全软件或系统策略。")
                     .arg(detail.isEmpty() ? importer.errorString() : detail);
         }
+        file.remove();
         return false;
     }
+    file.remove();
     return true;
 }
 
