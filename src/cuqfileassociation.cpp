@@ -160,10 +160,10 @@ bool flushFallback(QString *error)
         || importer.exitStatus() != QProcess::NormalExit || importer.exitCode() != 0) {
         if (error) {
             const QString detail = QString::fromLocal8Bit(importer.readAllStandardError()).trimmed();
-            *error = QStringLiteral("Windows 拒绝写入图片关联注册表（reg.exe：%1），请检查安全软件或系统策略。")
-                    .arg(detail.isEmpty() ? importer.errorString() : detail);
+            *error = QStringLiteral("Windows 拒绝写入图片关联注册表（reg.exe：%1）。脚本保留在 %2，可在普通用户权限下手动导入，或检查安全软件与系统策略。")
+                    .arg(detail.isEmpty() ? importer.errorString() : detail,
+                         QDir::toNativeSeparators(file.fileName()));
         }
-        file.remove();
         return false;
     }
     file.remove();
