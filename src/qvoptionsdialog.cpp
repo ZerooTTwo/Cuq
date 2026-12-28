@@ -187,7 +187,7 @@ void QVOptionsDialog::setupCuqPresentation()
     auto *assocLayout = new QVBoxLayout(assocShell);
     assocLayout->setContentsMargins(24, 18, 22, 14);
     assocLayout->setSpacing(0);
-    auto *assocKicker = new QLabel(QStringLiteral("05 / WINDOWS 集成"), assocShell);
+    auto *assocKicker = new QLabel(QStringLiteral("05 / 系统集成"), assocShell);
     assocKicker->setObjectName("cuqPageKicker");
     assocKicker->setFont(CuqTheme::pixelUiFont(10));
     assocLayout->addWidget(assocKicker);

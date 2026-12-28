@@ -37,13 +37,15 @@ enum class Glyph
     Info,
     Play,
     Pause,
-    Menu
+    Menu,
+    OpenFile,
+    Settings
 };
 
 void install(class QApplication *application);
 QFont pixelFont(int pixelSize);
-// CJK-capable pixel face for buttons, labels and short headings. Fusion Pixel is
-// distributed under the SIL Open Font License in resources/fonts.
+// Cue Omni has no CJK glyphs. Cue fills that gap with Fusion Pixel 10px, so Cuq
+// bundles the same face for Chinese labels, buttons and short headings.
 QFont pixelUiFont(int pixelSize, bool bold = false);
 QString pixelUiFamily();
 QFont readableFont(int pixelSize, bool bold = false);

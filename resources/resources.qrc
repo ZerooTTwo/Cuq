@@ -6,7 +6,7 @@
         <file>fonts/CueClean.ttf</file>
         <file>fonts/CueOmni.ttf</file>
         <file>fonts/CueReadable.ttf</file>
-        <file>fonts/FusionPixel12.ttf</file>
+        <file>fonts/FusionPixel10.ttf</file>
     </qresource>
     <qresource prefix="/images">
         <file>checkmark.png</file>

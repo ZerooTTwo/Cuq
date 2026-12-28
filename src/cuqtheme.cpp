@@ -306,11 +306,11 @@ void install(QApplication *application)
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/CueReadable.ttf"));
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/CueOmni.ttf"));
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/MaterialIconsOutlined-Regular.otf"));
-    const int pixelId = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/FusionPixel12.ttf"));
+    const int pixelId = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/FusionPixel10.ttf"));
     if (pixelId >= 0) {
         const QStringList families = QFontDatabase::applicationFontFamilies(pixelId);
-        // The proportional archive ships several regional glyph sets. Its name table uses
-        // "zh-Hans" while some releases use "zh_hans"; accept both spellings.
+        // The proportional archive ships several regional glyph sets. Accept both
+        // spellings used by Fusion Pixel releases.
         bool foundChinese = false;
         for (const QString &family : families) {
             const QString normalized = QString(family).replace(QLatin1Char('-'), QLatin1Char('_'));
@@ -405,139 +405,103 @@ QFont cleanFont(int pixelSize, bool bold)
 
 void drawGlyph(QPainter &painter, const QRectF &rect, Glyph glyph, const QColor &color)
 {
-    // Cue's controls are tiny monochrome pixel marks: no curves, no gradients and no
-    // antialiasing. Every glyph lives on the same 15 x 15 bitmap grid so title-bar
-    // buttons and the floating HUD feel like one set.
-    painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, false);
-    constexpr int Grid = 15;
-    const int cell = 1;
-    const int ox = qRound(rect.center().x() - Grid * cell / 2.0);
-    const int oy = qRound(rect.center().y() - Grid * cell / 2.0);
-    const auto px = [&](int x, int y) {
-        painter.fillRect(ox + x * cell, oy + y * cell, cell, cell, color);
-    };
-    const auto block = [&](int x0, int x1, int y0, int y1) {
-        painter.fillRect(ox + x0 * cell, oy + y0 * cell,
-                         (x1 - x0 + 1) * cell, (y1 - y0 + 1) * cell, color);
+    // These matrices are copied from tinypeep/cue (src/icons.json and
+    // src/ui/action_icons.inc, GPL-3.0-or-later). Keeping the original bitmaps
+    // instead of redrawing them as vectors preserves Cue's 5px and 7px pixel geometry.
+    struct PixelBitmap
+    {
+        int width;
+        int height;
+        const char *bits;
     };
 
+    PixelBitmap bitmap{};
     switch (glyph) {
     case Glyph::Minimize:
-        block(3, 11, 8, 9);
+        bitmap = { 5, 1, "#####" };
         break;
     case Glyph::Maximize:
-        block(3, 11, 3, 3);
-        block(3, 11, 11, 11);
-        block(3, 3, 4, 10);
-        block(11, 11, 4, 10);
+        bitmap = { 5, 5, "#####" "#...#" "#...#" "#...#" "#####" };
         break;
     case Glyph::Restore:
-        // Back window: top and left edges survive above the front window.
-        block(2, 8, 2, 2);
-        block(2, 2, 3, 7);
-        block(8, 8, 3, 5);
-        // Front window.
-        block(5, 12, 5, 5);
-        block(5, 12, 12, 12);
-        block(5, 5, 6, 11);
-        block(12, 12, 6, 11);
+        bitmap = { 6, 6, "..####" "..#..#" "####.#" "#..###" "#..#.." "####.." };
         break;
     case Glyph::Close:
-        for (int i = 3; i <= 11; ++i) {
-            px(i, i);
-            px(14 - i, i);
-        }
+        bitmap = { 3, 3, "#.#" ".#." "#.#" };
         break;
     case Glyph::Previous:
-        block(3, 4, 3, 11);
-        for (int d = 0; d <= 4; ++d) {
-            block(7 + d, 11, 7 - d, 7 - d);
-            block(7 + d, 11, 7 + d, 7 + d);
-        }
+        bitmap = { 5, 5, "#...#" "#..##" "#.###" "#..##" "#...#" };
         break;
     case Glyph::Next:
-        block(11, 12, 3, 11);
-        for (int d = 0; d <= 4; ++d) {
-            block(3, 7 - d, 7 - d, 7 - d);
-            block(3, 7 - d, 7 + d, 7 + d);
-        }
+        bitmap = { 5, 5, "#...#" "##..#" "###.#" "##..#" "#...#" };
         break;
     case Glyph::ZoomOut:
-        block(3, 11, 7, 8);
+        bitmap = { 5, 5, "....." "....." "#####" "....." "....." };
         break;
     case Glyph::ZoomIn:
-        block(3, 11, 7, 8);
-        block(7, 8, 3, 11);
+        bitmap = { 5, 5, "..#.." "..#.." "#####" "..#.." "..#.." };
         break;
     case Glyph::Fit:
-        // Four crisp corner brackets.
-        block(2, 6, 2, 2);
-        block(2, 2, 3, 6);
-        block(8, 12, 2, 2);
-        block(12, 12, 3, 6);
-        block(2, 6, 12, 12);
-        block(2, 2, 8, 11);
-        block(8, 12, 12, 12);
-        block(12, 12, 8, 11);
+        bitmap = { 7, 7, "###.###" "#.....#" "#.....#" "......." "#.....#" "#.....#" "###.###" };
         break;
-    case Glyph::Rotate: {
-        // Clockwise circular arrow, drawn cell by cell.
-        static const char *const bitmap[Grid] = {
-            "....#####......",
-            "..##.....##....",
-            ".#.........#...",
-            ".#.........##..",
-            "#...........#..",
-            "#..........###.",
-            "#............#.",
-            "#............#.",
-            "#............#.",
-            ".#..........#..",
-            ".#..........#..",
-            "..#........#...",
-            "..##......##...",
-            "....######.....",
-            "..............."
-        };
-        for (int y = 0; y < Grid; ++y) {
-            for (int x = 0; x < Grid && bitmap[y][x] != '\0'; ++x) {
-                if (bitmap[y][x] == '#')
-                    px(x, y);
-            }
-        }
+    case Glyph::Rotate:
+        bitmap = { 7, 7, "#.###.." "##...#." "###...#" "......#" "#.....#" ".#...#." "..###.." };
         break;
-    }
-    case Glyph::Info: {
-        for (int y = 0; y < Grid; ++y) {
-            for (int x = 0; x < Grid; ++x) {
-                const int dx = x - 7;
-                const int dy = y - 7;
-                const int distance = dx * dx + dy * dy;
-                if (distance >= 25 && distance <= 36)
-                    px(x, y);
-            }
-        }
-        block(7, 7, 3, 4);
-        block(7, 7, 6, 10);
+    case Glyph::Info:
+        bitmap = { 8, 18,
+                   "..####.." "..####.." "..####.." "..####.." "........" "........"
+                   "######.." "######.." "..####.." "..####.." "..####.." "..####.."
+                   "..####.." "..####.." "..####.." "..####.." "########" "########" };
         break;
-    }
     case Glyph::Play:
-        for (int d = 0; d <= 4; ++d) {
-            block(4, 9 - d, 7 - d, 7 - d);
-            block(4, 9 - d, 7 + d, 7 + d);
-        }
+        bitmap = { 7, 7, "#......" "###...." "#####.." "#######" "#####.." "###...." "#......" };
         break;
     case Glyph::Pause:
-        block(4, 5, 3, 11);
-        block(9, 10, 3, 11);
+        bitmap = { 7, 7, "##...##" "##...##" "##...##" "##...##" "##...##" "##...##" "##...##" };
         break;
     case Glyph::Menu:
-        block(2, 3, 7, 8);
-        block(7, 8, 7, 8);
-        block(12, 13, 7, 8);
+        bitmap = { 5, 1, "#.#.#" };
+        break;
+    case Glyph::Settings:
+        bitmap = { 7, 7, "...#..." ".#####." ".#...#." "###.###" ".#...#." ".#####." "...#..." };
+        break;
+    case Glyph::OpenFile:
+        bitmap = { 22, 15,
+                   "#########............." "#########............."
+                   "##......##############" "##......##############"
+                   "##..................##" "##..................##"
+                   "##..................##" "##..................##"
+                   "##..................##" "##..................##"
+                   "##..................##" "##..................##"
+                   "##..................##"
+                   "######################" "######################" };
         break;
     }
+
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, false);
+
+    // Scale whole art pixels, never individual bars. Cue uses 1.25*s cells; the
+    // integer choices below give the same crisp weights at this UI's scale.
+    int cell = 2;
+    if (bitmap.width == 8)
+        cell = 1;
+    else if (bitmap.width >= 20)
+        cell = 2;
+    else if (bitmap.width <= 3)
+        cell = 4;
+    else if (bitmap.height == 1)
+        cell = 3;
+
+    const int width = bitmap.width * cell;
+    const int height = bitmap.height * cell;
+    const int originX = qRound(rect.center().x() - width / 2.0);
+    const int originY = qRound(rect.center().y() - height / 2.0);
+    for (int y = 0; y < bitmap.height; ++y) {
+        for (int x = 0; x < bitmap.width; ++x) {
+            if (bitmap.bits[y * bitmap.width + x] == '#')
+                painter.fillRect(originX + x * cell, originY + y * cell, cell, cell, color);
+        }
+    }
     painter.restore();
-}
 }
