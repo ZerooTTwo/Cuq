@@ -217,7 +217,6 @@ void MainWindow::setupCuqChrome()
     cuqHome = new CuqHome(stage);
     cuqHud = new CuqHud(stage);
     cuqHud->hide();
-    cuqHome->setCanClose(true);
     cuqHome->setRecents(cuqRecentPaths());
 
     cuqHudTimer = new QTimer(this);
