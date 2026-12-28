@@ -297,7 +297,6 @@ QProgressBar::chunk {
     return qss.replace(QStringLiteral("__CUQ_PIXEL_UI__"), g_pixelUiFamily);
 }
 }
-}
 
 namespace CuqTheme
 {
@@ -505,4 +504,5 @@ void drawGlyph(QPainter &painter, const QRectF &rect, Glyph glyph, const QColor 
         }
     }
     painter.restore();
+}
 }
