@@ -41,6 +41,20 @@ constexpr const wchar_t *ApplicationKey = L"Software\\Classes\\Applications\\Cuq
 constexpr const wchar_t *RegisteredApplicationsKey = L"Software\\RegisteredApplications";
 constexpr const wchar_t *ExplorerFileExtsKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts";
 
+// The association code builds readable HKEY_CURRENT_USER\... paths. Every
+// helper below already opens with HKEY_CURRENT_USER as the root, so strip that
+// textual prefix before calling the registry API; otherwise Windows would
+// create a literal "HKEY_CURRENT_USER" child key under HKCU.
+std::wstring registrySubKey(const QString &path)
+{
+    QString relative = path;
+    if (relative.startsWith(QStringLiteral("HKEY_CURRENT_USER\\"), Qt::CaseInsensitive))
+        relative.remove(0, 18);
+    else if (relative.startsWith(QStringLiteral("HKCU\\"), Qt::CaseInsensitive))
+        relative.remove(0, 5);
+    return relative.toStdWString();
+}
+
 QString registryError(const wchar_t *context, LSTATUS code)
 {
     return QStringLiteral("%1 (Windows 错误 %2)").arg(QString::fromWCharArray(context)).arg(code);
@@ -50,16 +64,17 @@ bool writeValue(const QString &subKey, const wchar_t *valueName, DWORD type,
                 const void *data, DWORD bytes, QString *error)
 {
     HKEY key = nullptr;
-    const std::wstring path = subKey.toStdWString();
+    const std::wstring path = registrySubKey(subKey);
     LSTATUS result = RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr, 0,
-                                     KEY_SET_VALUE | KEY_QUERY_VALUE, nullptr, &key, nullptr);
+                                     KEY_WRITE | KEY_QUERY_VALUE, nullptr, &key, nullptr);
     if (result != ERROR_SUCCESS) {
         if (error)
             *error = registryError(L"无法打开注册表项", result);
         return false;
     }
+    static constexpr BYTE emptyValue = 0;
     result = RegSetValueExW(key, valueName, 0, type,
-                            static_cast<const BYTE *>(data), bytes);
+                            data ? static_cast<const BYTE *>(data) : &emptyValue, bytes);
     RegCloseKey(key);
     if (result != ERROR_SUCCESS) {
         if (error)
@@ -99,7 +114,7 @@ bool readValue(const QString &subKey, const wchar_t *valueName, QByteArray *data
                DWORD *typeOut = nullptr)
 {
     HKEY key = nullptr;
-    const std::wstring path = subKey.toStdWString();
+    const std::wstring path = registrySubKey(subKey);
     if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
         return false;
 
@@ -142,20 +157,22 @@ bool readString(const QString &subKey, const wchar_t *valueName, QString *value)
 
 void deleteValue(const QString &subKey, const wchar_t *valueName)
 {
-    const std::wstring path = subKey.toStdWString();
+    const std::wstring path = registrySubKey(subKey);
     RegDeleteKeyValueW(HKEY_CURRENT_USER, path.c_str(), valueName);
 }
 
 void deleteTree(const QString &subKey)
 {
-    const std::wstring path = subKey.toStdWString();
+    const std::wstring path = registrySubKey(subKey);
     RegDeleteTreeW(HKEY_CURRENT_USER, path.c_str());
+    // RegDeleteTreeW removes the values and child keys but keeps the named key itself.
+    RegDeleteKeyW(HKEY_CURRENT_USER, path.c_str());
 }
 
 bool keyExists(const QString &subKey)
 {
     HKEY key = nullptr;
-    const std::wstring path = subKey.toStdWString();
+    const std::wstring path = registrySubKey(subKey);
     if (RegOpenKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
         return false;
     RegCloseKey(key);
