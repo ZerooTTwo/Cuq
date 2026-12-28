@@ -178,6 +178,7 @@ private:
     void refreshCuqChrome();
     void refreshCuqHud();
     void showCuqMenu(const QPoint &globalPos);
+    void toggleCuqHud();
     QStringList cuqRecentPaths() const;
 
     Ui::MainWindow *ui;
@@ -187,7 +188,9 @@ private:
     CuqHome *cuqHome = nullptr;
     CuqHud *cuqHud = nullptr;
     QTimer *cuqHudTimer = nullptr;
+    QAction *cuqHudToggleAction = nullptr;
     bool cuqHomeActive = true;
+    bool cuqHudSuppressed = false;
     int cuqViewportInset = -1;
 
     QMenu *contextMenu;

@@ -371,7 +371,7 @@ CuqHud::CuqHud(QWidget *parent)
     m_zoomLabel->setObjectName(QStringLiteral("cuqZoom"));
     m_zoomLabel->setFont(CuqTheme::pixelUiFont(11));
     m_zoomLabel->setAlignment(Qt::AlignCenter);
-    m_zoomLabel->setToolTip(QStringLiteral("缩放比例（100% 为适应窗口）"));
+    m_zoomLabel->setToolTip(QStringLiteral("缩放比例（100% 表示适合窗口）"));
     row->addWidget(statusDot);
     row->addSpacing(4);
     row->addWidget(m_titleLabel);
@@ -400,7 +400,7 @@ CuqHud::CuqHud(QWidget *parent)
     addDivider();
     auto *zoomOut = addButton(CuqTheme::Glyph::ZoomOut, QStringLiteral("缩小 (-)"));
     auto *zoomIn = addButton(CuqTheme::Glyph::ZoomIn, QStringLiteral("放大 (+)"));
-    auto *fit = addButton(CuqTheme::Glyph::Fit, QStringLiteral("适应窗口 (Ctrl+0)"));
+    auto *fit = addButton(CuqTheme::Glyph::Fit, QStringLiteral("适合窗口 (Ctrl+0)"));
     addDivider();
     auto *rotate = addButton(CuqTheme::Glyph::Rotate, QStringLiteral("向右旋转 (R)"));
     auto *info = addButton(CuqTheme::Glyph::Info, QStringLiteral("图片信息 (I)"));
@@ -441,7 +441,7 @@ void CuqHud::setZoom(qreal factor)
         return;
     m_zoomFactor = factor;
     if (qAbs(factor - 1.0) < 0.012)
-        m_zoomLabel->setText(QStringLiteral("适应"));
+        m_zoomLabel->setText(QStringLiteral("适合窗口"));
     else
         m_zoomLabel->setText(QString::number(qRound(factor * 100.0)) + QStringLiteral("%"));
 }

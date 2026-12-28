@@ -29,6 +29,7 @@
 #include <QProgressDialog>
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QAction>
 #include <QMenu>
 #include <QWindow>
 #include <QNetworkRequest>
@@ -223,7 +224,7 @@ void MainWindow::setupCuqChrome()
     cuqHudTimer->setSingleShot(true);
     cuqHudTimer->setInterval(2200);
     connect(cuqHudTimer, &QTimer::timeout, this, [this]() {
-        if (!cuqHud || !windowState().testFlag(Qt::WindowFullScreen))
+        if (!cuqHud || cuqHomeActive || getCurrentFileDetails().fileInfo.filePath().isEmpty())
             return;
         const QPoint cursor = QCursor::pos();
         if (cuqHud->isVisible() && cuqHud->rect().contains(cuqHud->mapFromGlobal(cursor))) {
@@ -232,6 +233,23 @@ void MainWindow::setupCuqChrome()
         }
         cuqHud->hide();
     });
+
+    cuqHudToggleAction = new QAction(this);
+    cuqHudToggleAction->setShortcut(QKeySequence(Qt::Key_H));
+    cuqHudToggleAction->setShortcutContext(Qt::WindowShortcut);
+    connect(cuqHudToggleAction, &QAction::triggered, this, &MainWindow::toggleCuqHud);
+    addAction(cuqHudToggleAction);
+    if (contextMenu && !contextMenu->actions().isEmpty()) {
+        contextMenu->insertAction(contextMenu->actions().first(), cuqHudToggleAction);
+        contextMenu->insertSeparator(contextMenu->actions().value(1));
+        connect(contextMenu, &QMenu::aboutToShow, this, [this]() {
+            const bool available = !cuqHomeActive && cuqHud && cuqHud->isVisible();
+            cuqHudToggleAction->setVisible(!cuqHomeActive);
+            cuqHudToggleAction->setEnabled(!cuqHomeActive);
+            cuqHudToggleAction->setText(available ? QStringLiteral("隐藏底部工具栏 (H)")
+                                                  : QStringLiteral("显示底部工具栏 (H)"));
+        });
+    }
 
     stage->installEventFilter(this);
     graphicsView->viewport()->installEventFilter(this);
@@ -361,12 +379,10 @@ void MainWindow::refreshCuqChrome()
             cuqHud->hide();
             cuqHudTimer->stop();
         } else {
+            cuqHudSuppressed = false;
             cuqHud->show();
             cuqHud->raise();
-            if (fullscreen)
-                cuqHudTimer->start();
-            else
-                cuqHudTimer->stop();
+            cuqHudTimer->start();
         }
     }
 
@@ -377,7 +393,34 @@ void MainWindow::showCuqMenu(const QPoint &globalPos)
 {
     if (!contextMenu)
         return;
+    if (cuqHudToggleAction) {
+        cuqHudToggleAction->setVisible(!cuqHomeActive);
+        cuqHudToggleAction->setEnabled(!cuqHomeActive);
+        cuqHudToggleAction->setText(cuqHud && cuqHud->isVisible()
+                                            ? QStringLiteral("隐藏底部工具栏 (H)")
+                                            : QStringLiteral("显示底部工具栏 (H)"));
+    }
+    contextMenu->ensurePolished();
     contextMenu->popup(globalPos - QPoint(0, contextMenu->sizeHint().height() + 8));
+}
+
+void MainWindow::toggleCuqHud()
+{
+    if (!cuqHud || !cuqHudTimer || cuqHomeActive
+        || getCurrentFileDetails().fileInfo.filePath().isEmpty())
+        return;
+
+    if (cuqHud->isVisible()) {
+        cuqHudSuppressed = true;
+        cuqHudTimer->stop();
+        cuqHud->hide();
+    } else {
+        cuqHudSuppressed = false;
+        refreshCuqHud();
+        cuqHud->show();
+        cuqHud->raise();
+        cuqHudTimer->start();
+    }
 }
 
 void MainWindow::showCuqHome()
@@ -396,20 +439,26 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         if (event->type() == QEvent::Resize || event->type() == QEvent::Show)
             layoutCuqOverlays();
     } else if (graphicsView && cuqHud && cuqHudTimer && watched == graphicsView->viewport()) {
-        const bool fullscreen = windowState().testFlag(Qt::WindowFullScreen);
-        if (event->type() == QEvent::MouseMove || event->type() == QEvent::Enter
-            || event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Wheel
-            || event->type() == QEvent::MouseButtonRelease) {
-            if (fullscreen && !cuqHomeActive && !cuqHud->isVisible()) {
-                refreshCuqHud();
-                cuqHud->show();
-                cuqHud->raise();
+        if (!cuqHomeActive && !getCurrentFileDetails().fileInfo.filePath().isEmpty()) {
+            const bool activity = event->type() == QEvent::MouseMove || event->type() == QEvent::Enter
+                    || event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Wheel
+                    || event->type() == QEvent::MouseButtonRelease;
+            if (activity) {
+                QWidget *viewport = graphicsView->viewport();
+                const QPoint cursorPos = viewport->mapFromGlobal(QCursor::pos());
+                const bool nearBottom = cursorPos.y() >= viewport->height() - 96;
+                if (!nearBottom)
+                    cuqHudSuppressed = false;
+                if (nearBottom && !cuqHudSuppressed && !cuqHud->isVisible()) {
+                    refreshCuqHud();
+                    cuqHud->show();
+                    cuqHud->raise();
+                }
+                if (cuqHud->isVisible())
+                    cuqHudTimer->start();
+            } else if (event->type() == QEvent::Leave && cuqHud->isVisible()) {
+                cuqHudTimer->start();
             }
-            if (fullscreen && !cuqHomeActive)
-                cuqHudTimer->start();
-        } else if (event->type() == QEvent::Leave) {
-            if (fullscreen && !cuqHomeActive)
-                cuqHudTimer->start();
         }
     }
     return QMainWindow::eventFilter(watched, event);
