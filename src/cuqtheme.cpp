@@ -6,6 +6,7 @@
 #include <QPainterPath>
 #include <QPalette>
 #include <QPolygonF>
+#include <QStringList>
 #include <QStyleFactory>
 
 namespace

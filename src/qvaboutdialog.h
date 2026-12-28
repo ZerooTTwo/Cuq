@@ -5,6 +5,7 @@
 #include <QtNetwork>
 
 class QLabel;
+class QPushButton;
 class CuqTitleBar;
 
 class QVAboutDialog : public QDialog
@@ -30,6 +31,7 @@ protected:
 
 private:
     CuqTitleBar *m_titleBar = nullptr;
+    QPushButton *m_closeButton = nullptr;
 };
 
 #endif // QVABOUTDIALOG_H

@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPushButton>
+#include <QSysInfo>
 #include <QVBoxLayout>
 
 namespace
@@ -152,19 +153,20 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     footer->addWidget(makeLabel(QStringLiteral("LOCAL / OFFLINE"), CuqTheme::pixelFont(8),
                                 CuqTheme::faint(), this));
     footer->addStretch(1);
-    auto *closeButton = new QPushButton(tr("close"), this);
-    closeButton->setObjectName(QStringLiteral("cuqClose"));
-    closeButton->setCursor(Qt::PointingHandCursor);
-    closeButton->setFixedSize(94, 32);
-    closeButton->setStyleSheet(QStringLiteral(
+    m_closeButton = new QPushButton(tr("close"), this);
+    m_closeButton->setObjectName(QStringLiteral("cuqClose"));
+    m_closeButton->setCursor(Qt::PointingHandCursor);
+    m_closeButton->setFixedSize(94, 32);
+    m_closeButton->setStyleSheet(QStringLiteral(
             "QPushButton#cuqClose { background-color: #0a0a0a; color: #dedede;"
             " border: 1px solid #303030; border-radius: 4px; padding: 0;"
             " font-family: 'Cue Clean'; font-size: 11px; min-width: 0; }"
             "QPushButton#cuqClose:hover { background-color: #171717; border-color: #f0f0f0;"
             " color: #ffffff; }"
             "QPushButton#cuqClose:pressed { background-color: #242424; }"));
-    connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
-    footer->addWidget(closeButton);
+    connect(m_closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    m_closeButton->move(width() - 42 - m_closeButton->width(),
+                        height() - 22 - m_closeButton->height());
     layout->addLayout(footer);
 
     updateText();
@@ -189,6 +191,9 @@ void QVAboutDialog::resizeEvent(QResizeEvent *event)
     QDialog::resizeEvent(event);
     if (m_titleBar)
         m_titleBar->setGeometry(0, 0, width(), CuqTheme::TitleBarHeight);
+    if (m_closeButton)
+        m_closeButton->move(width() - 42 - m_closeButton->width(),
+                            height() - 22 - m_closeButton->height());
 }
 
 void QVAboutDialog::paintEvent(QPaintEvent *event)
