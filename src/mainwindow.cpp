@@ -3,6 +3,8 @@
 #include "qvapplication.h"
 #include "qvcocoafunctions.h"
 #include "qvrenamedialog.h"
+#include "cuqtheme.h"
+#include "cuqwidgets.h"
 
 #include <QFileDialog>
 #include <QMessageBox>
@@ -32,10 +34,21 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QTemporaryFile>
+#include <QTimer>
+#include <QFileInfo>
+
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#endif
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    setWindowFlag(Qt::FramelessWindowHint, true);
+    setMinimumSize(820, 560);
     setAttribute(Qt::WA_DeleteOnClose);
     setAttribute(Qt::WA_OpaquePaintEvent);
 
@@ -128,6 +141,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
         ActionManager::actionTriggered(triggeredAction, this);
     });
 
+    setupCuqChrome();
+
     // Enable actions related to having a window
     disableActions();
 
@@ -154,11 +169,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     QSettings settings;
     restoreGeometry(settings.value("geometry").toByteArray());
 
-    // Show welcome dialog on first launch
+    // Cuq's start page replaces qView's first-launch welcome dialog.
     if (!settings.value("firstlaunch", false).toBool()) {
         settings.setValue("firstlaunch", true);
         settings.setValue("configversion", VERSION);
-        qvApp->openWelcomeDialog(this);
     }
 }
 
@@ -166,6 +180,297 @@ MainWindow::~MainWindow()
 {
     delete ui;
 }
+
+namespace
+{
+QString cuqFormatBytes(qint64 bytes)
+{
+    static const char *units[] = { "B", "KB", "MB", "GB", "TB" };
+    double value = static_cast<double>(bytes);
+    int unit = 0;
+    while (value >= 1024.0 && unit < 4) {
+        value /= 1024.0;
+        ++unit;
+    }
+    return QString::number(value, 'f', unit == 0 || value >= 10.0 ? 0 : 1)
+            + QLatin1Char(' ') + QLatin1String(units[unit]);
+}
+}
+
+QStringList MainWindow::cuqRecentPaths() const
+{
+    QStringList paths;
+    const auto &recents = qvApp->getActionManager().getRecentsList();
+    for (const auto &recent : recents) {
+        const QFileInfo info(recent.filePath);
+        if (info.isFile() && paths.size() < 4)
+            paths.append(info.absoluteFilePath());
+    }
+    return paths;
+}
+
+void MainWindow::setupCuqChrome()
+{
+    QWidget *stage = ui->centralWidget;
+
+    cuqTitleBar = new CuqTitleBar(stage);
+    cuqHome = new CuqHome(stage);
+    cuqHud = new CuqHud(stage);
+    cuqHud->hide();
+    cuqHome->setCanClose(true);
+    cuqHome->setRecents(cuqRecentPaths());
+
+    cuqHudTimer = new QTimer(this);
+    cuqHudTimer->setSingleShot(true);
+    cuqHudTimer->setInterval(2200);
+    connect(cuqHudTimer, &QTimer::timeout, this, [this]() {
+        if (!cuqHud || !windowState().testFlag(Qt::WindowFullScreen))
+            return;
+        const QPoint cursor = QCursor::pos();
+        if (cuqHud->isVisible() && cuqHud->rect().contains(cuqHud->mapFromGlobal(cursor))) {
+            cuqHudTimer->start();
+            return;
+        }
+        cuqHud->hide();
+    });
+
+    stage->installEventFilter(this);
+    graphicsView->viewport()->installEventFilter(this);
+    graphicsView->viewport()->setMouseTracking(true);
+
+    connect(cuqHome, &CuqHome::openRequested, this, [this]() {
+        QTimer::singleShot(0, this, [this]() { QVApplication::pickFile(this); });
+    });
+    connect(cuqHome, &CuqHome::fileRequested, this, &MainWindow::openFile);
+    connect(cuqHome, &CuqHome::settingsRequested, this, [this]() {
+        QTimer::singleShot(0, this, [this]() { qvApp->openOptionsDialog(this); });
+    });
+    connect(cuqHome, &CuqHome::aboutRequested, this, [this]() {
+        QTimer::singleShot(0, this, [this]() { qvApp->openAboutDialog(this); });
+    });
+    connect(cuqHome, &CuqHome::sourceRequested, this, []() {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ZerooTTwo/Cuq")));
+    });
+    connect(cuqHome, &CuqHome::closeRequested, this, &QWidget::close);
+
+    connect(cuqHud, &CuqHud::previousRequested, this, &MainWindow::previousFile);
+    connect(cuqHud, &CuqHud::nextRequested, this, &MainWindow::nextFile);
+    connect(cuqHud, &CuqHud::zoomInRequested, this, &MainWindow::zoomIn);
+    connect(cuqHud, &CuqHud::zoomOutRequested, this, &MainWindow::zoomOut);
+    connect(cuqHud, &CuqHud::fitRequested, this, [this]() { graphicsView->resetScale(); });
+    connect(cuqHud, &CuqHud::rotateRequested, this, &MainWindow::rotateRight);
+    connect(cuqHud, &CuqHud::infoRequested, this, &MainWindow::showFileInfo);
+    connect(cuqHud, &CuqHud::slideshowRequested, this, &MainWindow::toggleSlideshow);
+    connect(cuqHud, &CuqHud::menuRequested, this, &MainWindow::showCuqMenu);
+
+    connect(graphicsView, &QVGraphicsView::scaleChanged, this, [this](qreal scale) {
+        if (cuqHud)
+            cuqHud->setZoom(scale);
+    });
+
+    connect(&qvApp->getActionManager(), &ActionManager::recentsMenuUpdated, this, [this]() {
+        if (cuqHome)
+            cuqHome->setRecents(cuqRecentPaths());
+    });
+
+    layoutCuqOverlays();
+    refreshCuqChrome();
+}
+
+void MainWindow::layoutCuqOverlays()
+{
+    if (!ui || !ui->centralWidget || !cuqTitleBar || !cuqHome || !cuqHud || !graphicsView)
+        return;
+
+    const bool fullscreen = windowState().testFlag(Qt::WindowFullScreen);
+    const int width = ui->centralWidget->width();
+    const int height = ui->centralWidget->height();
+
+    cuqTitleBar->setGeometry(0, 0, width, CuqTheme::TitleBarHeight);
+    const int homeTop = fullscreen ? 0 : CuqTheme::TitleBarHeight;
+    cuqHome->setGeometry(0, homeTop, width, qMax(0, height - homeTop));
+
+    const int hudWidth = qMin(790, qMax(620, width - 32));
+    cuqHud->setGeometry((width - hudWidth) / 2, height - cuqHud->height() - (fullscreen ? 28 : 18),
+                        hudWidth, cuqHud->height());
+
+    const int wantedInset = fullscreen ? 0 : CuqTheme::TitleBarHeight;
+    if (cuqViewportInset != wantedInset) {
+        cuqViewportInset = wantedInset;
+        graphicsView->setViewportMargins(0, wantedInset, 0, 0);
+        QTimer::singleShot(0, graphicsView, [this]() {
+            if (!graphicsView)
+                return;
+            graphicsView->resetScale();
+            if (cuqHud)
+                cuqHud->setZoom(graphicsView->getCurrentScale());
+        });
+    }
+}
+
+void MainWindow::refreshCuqHud()
+{
+    if (!cuqHud)
+        return;
+
+    const auto &details = getCurrentFileDetails();
+    QString meta;
+    if (details.errorData.hasError) {
+        meta = tr("could not open");
+    } else if (details.isMovieLoaded) {
+        meta = QStringLiteral("%1 x %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
+        const int frames = graphicsView->getLoadedMovie().frameCount();
+        if (frames > 0)
+            meta += QStringLiteral("  /  %1 frames").arg(frames);
+    } else if (details.isPixmapLoaded) {
+        meta = QStringLiteral("%1 x %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
+        meta += QStringLiteral("  /  %1").arg(cuqFormatBytes(details.fileInfo.size()));
+    } else if (details.isLoadRequested) {
+        meta = tr("loading...");
+    }
+
+    if (!details.folderFileInfoList.isEmpty() && details.loadedIndexInFolder >= 0) {
+        meta += QStringLiteral("  /  %1 of %2")
+                        .arg(details.loadedIndexInFolder + 1)
+                        .arg(details.folderFileInfoList.size());
+    }
+
+    cuqHud->setFile(details.fileInfo.fileName(), meta);
+    cuqHud->setZoom(graphicsView->getCurrentScale());
+}
+
+void MainWindow::refreshCuqChrome()
+{
+    if (!cuqTitleBar || !cuqHome || !cuqHud || !cuqHudTimer)
+        return;
+
+    const bool fullscreen = windowState().testFlag(Qt::WindowFullScreen);
+    cuqTitleBar->setVisible(!fullscreen);
+    cuqTitleBar->setMaximized(windowState().testFlag(Qt::WindowMaximized));
+
+    if (cuqHomeActive) {
+        cuqTitleBar->setSubtitle(tr("image viewer"));
+        cuqHudTimer->stop();
+        cuqHud->hide();
+        cuqHome->show();
+        cuqHome->raise();
+    } else {
+        cuqTitleBar->setSubtitle(getCurrentFileDetails().fileInfo.fileName());
+        refreshCuqHud();
+        cuqHome->hide();
+        if (getCurrentFileDetails().fileInfo.isEmpty()) {
+            cuqHud->hide();
+            cuqHudTimer->stop();
+        } else {
+            cuqHud->show();
+            cuqHud->raise();
+            if (fullscreen)
+                cuqHudTimer->start();
+            else
+                cuqHudTimer->stop();
+        }
+    }
+
+    layoutCuqOverlays();
+}
+
+void MainWindow::showCuqMenu(const QPoint &globalPos)
+{
+    if (!contextMenu)
+        return;
+    contextMenu->popup(globalPos - QPoint(0, contextMenu->sizeHint().height() + 8));
+}
+
+void MainWindow::showCuqHome()
+{
+    cancelSlideshow();
+    graphicsView->closeImage();
+    cuqHomeActive = true;
+    if (cuqHome)
+        cuqHome->setRecents(cuqRecentPaths());
+    refreshCuqChrome();
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (ui && watched == ui->centralWidget) {
+        if (event->type() == QEvent::Resize || event->type() == QEvent::Show)
+            layoutCuqOverlays();
+    } else if (graphicsView && cuqHud && cuqHudTimer && watched == graphicsView->viewport()) {
+        const bool fullscreen = windowState().testFlag(Qt::WindowFullScreen);
+        if (event->type() == QEvent::MouseMove || event->type() == QEvent::Enter
+            || event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Wheel
+            || event->type() == QEvent::MouseButtonRelease) {
+            if (fullscreen && !cuqHomeActive && !cuqHud->isVisible()) {
+                refreshCuqHud();
+                cuqHud->show();
+                cuqHud->raise();
+            }
+            if (fullscreen && !cuqHomeActive)
+                cuqHudTimer->start();
+        } else if (event->type() == QEvent::Leave) {
+            if (fullscreen && !cuqHomeActive)
+                cuqHudTimer->start();
+        }
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
+
+#ifdef Q_OS_WIN
+bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
+{
+    MSG *msg = static_cast<MSG *>(message);
+    if (msg->message == WM_NCHITTEST && !windowState().testFlag(Qt::WindowFullScreen)) {
+        const QPoint globalPos(static_cast<short>(LOWORD(msg->lParam)),
+                               static_cast<short>(HIWORD(msg->lParam)));
+        const QPoint local = mapFromGlobal(globalPos);
+        if (rect().contains(local)) {
+            const int border = 6;
+            const bool left = local.x() < border;
+            const bool right = local.x() >= width() - border;
+            const bool top = local.y() < border;
+            const bool bottom = local.y() >= height() - border;
+
+            if (!windowState().testFlag(Qt::WindowMaximized) && (left || right || top || bottom)) {
+                if (left && top)
+                    *result = HTTOPLEFT;
+                else if (right && top)
+                    *result = HTTOPRIGHT;
+                else if (left && bottom)
+                    *result = HTBOTTOMLEFT;
+                else if (right && bottom)
+                    *result = HTBOTTOMRIGHT;
+                else if (left)
+                    *result = HTLEFT;
+                else if (right)
+                    *result = HTRIGHT;
+                else if (top)
+                    *result = HTTOP;
+                else
+                    *result = HTBOTTOM;
+                return true;
+            }
+
+            if (cuqTitleBar && cuqTitleBar->isVisible()
+                && cuqTitleBar->captionAreaContains(cuqTitleBar->mapFromGlobal(globalPos))) {
+                *result = HTCAPTION;
+                return true;
+            }
+        }
+    }
+    return QMainWindow::nativeEvent(eventType, message, result);
+}
+#elif QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr *result)
+{
+    return QMainWindow::nativeEvent(eventType, message, result);
+}
+#else
+bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, long *result)
+{
+    return QMainWindow::nativeEvent(eventType, message, result);
+}
+#endif
 
 bool MainWindow::event(QEvent *event)
 {
@@ -236,6 +541,8 @@ void MainWindow::changeEvent(QEvent *event)
         if (windowState().testFlag(Qt::WindowFullScreen)
             != changeEvent->oldState().testFlag(Qt::WindowFullScreen))
             fullscreenChanged();
+        else if (cuqTitleBar)
+            cuqTitleBar->setMaximized(windowState().testFlag(Qt::WindowMaximized));
     }
 
     QMainWindow::changeEvent(event);
@@ -318,12 +625,15 @@ void MainWindow::fullscreenChanged()
     ui->fullscreenLabel->setVisible(
             isFullscreen
             && qvApp->getSettingsManager().getBool(SettingsManager::Setting::FullScreenDetails));
+    refreshCuqChrome();
 }
 
 void MainWindow::openFile(const QString &fileName)
 {
+    cuqHomeActive = false;
     graphicsView->loadFile(fileName);
     cancelSlideshow();
+    refreshCuqChrome();
 }
 
 void MainWindow::settingsUpdated()
@@ -386,8 +696,7 @@ void MainWindow::shortcutsUpdated()
 void MainWindow::openRecent(int i)
 {
     auto recentsList = qvApp->getActionManager().getRecentsList();
-    graphicsView->loadFile(recentsList.value(i).filePath);
-    cancelSlideshow();
+    openFile(recentsList.value(i).filePath);
 }
 
 void MainWindow::fileChanged()
@@ -395,10 +704,14 @@ void MainWindow::fileChanged()
     populateOpenWithTimer->start();
     disableActions();
 
+    const auto &details = getCurrentFileDetails();
+    cuqHomeActive = !(details.fileInfo.isFile() || details.errorData.hasError);
+
     if (info->isVisible())
         refreshProperties();
     updateWindowTitle();
     updateWindowFilePath();
+    refreshCuqChrome();
 
     // repaint to handle error message
     update();
@@ -487,7 +800,7 @@ void MainWindow::refreshProperties()
 
 void MainWindow::updateWindowTitle()
 {
-    QString newString = "qView";
+    QString newString = "Cuq";
     if (getCurrentFileDetails().fileInfo.isFile()) {
         switch (qvApp->getSettingsManager().getInt(SettingsManager::Setting::TitleBarMode)) {
         case 1: {
@@ -510,7 +823,7 @@ void MainWindow::updateWindowTitle()
                 newString +=
                         " - " + QVInfoDialog::formatBytes(getCurrentFileDetails().fileInfo.size());
             }
-            newString += " - qView";
+            newString += " - Cuq";
             break;
         }
         }

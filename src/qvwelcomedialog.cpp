@@ -2,12 +2,34 @@
 #include "ui_qvwelcomedialog.h"
 
 #include "qvapplication.h"
+#include "cuqtheme.h"
 
 #include <QSettings>
 
 QVWelcomeDialog::QVWelcomeDialog(QWidget *parent) : QDialog(parent), ui(new Ui::QVWelcomeDialog)
 {
     ui->setupUi(this);
+    setStyleSheet(QStringLiteral(
+            "QDialog#QVWelcomeDialog { background: #060606; }"
+            "QLabel { background: transparent; color: #f4f2ea; }"
+            "QLabel#subtitleLabel { color: #ffb066; }"
+            "QLabel#infoLabel { color: #b5afa5; }"
+            "QCheckBox { color: #9a9489; spacing: 8px; }"));
+    setFixedSize(600, 460);
+    ui->logoLabel->setText(QStringLiteral("cuq."));
+    ui->logoLabel->setFont(CuqTheme::pixelFont(46));
+    ui->subtitleLabel->setFont(CuqTheme::pixelFont(14));
+    ui->infoLabel->setFont(CuqTheme::cleanFont(12));
+    ui->infoLabel->setText(tr(
+            "<p>the image is the interface.</p>"
+            "<ul>"
+            "<li>Drop an image anywhere, or press Ctrl+O to open one.</li>"
+            "<li>Scroll to zoom, then drag to pan around the frame.</li>"
+            "<li>Use the arrow keys to move through a folder.</li>"
+            "<li>Right click for the full menu and every shortcut.</li>"
+            "<li>Press F for a quiet fullscreen view.</li>"
+            "</ul>"));
+    ui->updateCheckBox->setText(tr("Tell me when a new release is available"));
 
     setAttribute(Qt::WA_DeleteOnClose);
     setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint | Qt::CustomizeWindowHint));

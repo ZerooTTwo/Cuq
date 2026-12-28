@@ -491,7 +491,7 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
     // For some actions, do not look for a relevant window
     QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
 #ifdef Q_OS_MACOS
-    windowlessActions << "about" << "welcome" << "options";
+    windowlessActions << "about" << "options";
 #endif
     for (const auto &actionName : qAsConst(windowlessActions)) {
         if (key == actionName) {
@@ -548,7 +548,10 @@ void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *releva
     } else if (key == "about") {
         qvApp->openAboutDialog(relevantWindow);
     } else if (key == "welcome") {
-        qvApp->openWelcomeDialog(relevantWindow);
+        if (relevantWindow)
+            relevantWindow->showCuqHome();
+        else
+            qvApp->openWelcomeDialog(relevantWindow);
     } else if (key == "clearrecents") {
         qvApp->getActionManager().clearRecentsList();
     }
@@ -824,15 +827,15 @@ void ActionManager::initializeActionLibrary()
 #endif
     actionLibrary.insert("options", optionsAction);
 
-    auto *aboutAction = new QAction(QIcon::fromTheme("help-about"), tr("&About"));
+    auto *aboutAction = new QAction(QIcon::fromTheme("help-about"), tr("&About Cuq"));
 #ifdef Q_OS_MACOS
     //: This is for the about dialog on mac
-    aboutAction->setText(tr("&About qView"));
+    aboutAction->setText(tr("&About Cuq"));
 #endif
     actionLibrary.insert("about", aboutAction);
 
     auto *welcomeAction = new QAction(QIcon::fromTheme("help-faq", QIcon::fromTheme("help-about")),
-                                      tr("&Welcome"));
+                                      tr("&Start Page"));
     actionLibrary.insert("welcome", welcomeAction);
 
     //: This is for clearing the recents menu

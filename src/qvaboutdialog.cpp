@@ -1,109 +1,147 @@
 #include "qvaboutdialog.h"
-#include "ui_qvaboutdialog.h"
 
+#include "cuqtheme.h"
 #include "qvapplication.h"
 
-#include <QJsonDocument>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QPushButton>
+#include <QRadialGradient>
+#include <QVBoxLayout>
+
+namespace
+{
+QLabel *makeLabel(const QString &text, const QFont &font, const QColor &color, QWidget *parent)
+{
+    auto *label = new QLabel(text, parent);
+    label->setFont(font);
+    QPalette pal = label->palette();
+    pal.setColor(QPalette::WindowText, color);
+    label->setPalette(pal);
+    label->setStyleSheet(QStringLiteral("background: transparent; color: %1;").arg(color.name()));
+    label->setWordWrap(true);
+    return label;
+}
+
+QFrame *makeRule(QWidget *parent)
+{
+    auto *rule = new QFrame(parent);
+    rule->setFixedHeight(1);
+    rule->setStyleSheet(QStringLiteral("background: #2a2723; border: none;"));
+    return rule;
+}
+}
 
 QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
-    : QDialog(parent), ui(new Ui::QVAboutDialog)
+    : QDialog(parent), latestVersionNum(givenLatestVersionNum)
 {
-    ui->setupUi(this);
-
-    latestVersionNum = givenLatestVersionNum;
-
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowFlags(windowFlags() & (~Qt::WindowContextHelpButtonHint | Qt::CustomizeWindowHint));
-
-    // Application modal on mac, window modal everywhere else
-#ifdef Q_OS_MACOS
-    setWindowModality(Qt::ApplicationModal);
-#else
+    setWindowFlags((windowFlags() & ~Qt::WindowContextHelpButtonHint) | Qt::CustomizeWindowHint);
     setWindowModality(Qt::WindowModal);
-#endif
+    setWindowTitle(tr("About Cuq"));
+    setFixedSize(560, 500);
 
-    // add fonts
-    qvApp->ensureFontLoaded(":/fonts/Lato-Light.ttf");
-    qvApp->ensureFontLoaded(":/fonts/Lato-Regular.ttf");
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(48, 172, 48, 28);
+    layout->setSpacing(0);
 
-    int modifier = 0;
-    // set main title font
-#ifdef Q_OS_MACOS
-    const QFont font1 = QFont("Lato", 96, QFont::Light);
-    modifier = 4;
-#else
-    const QFont font1 = QFont("Lato", 72, QFont::Light);
-#endif
-    ui->logoLabel->setFont(font1);
+    auto *tagline = makeLabel(tr("the image is the interface."), CuqTheme::pixelFont(15),
+                              QColor(QStringLiteral("#ffb066")), this);
+    layout->addWidget(tagline);
+    layout->addSpacing(20);
 
-    // set subtitle font & text
-    QFont font2 = QFont("Lato", 18 + modifier);
-    font2.setStyleName("Regular");
-    QString subtitleText = tr("version %1").arg(QString::number(VERSION, 'f', 1));
-    // If this is a nightly build, display the build number
-#ifdef NIGHTLY
-    subtitleText = tr("Nightly %1").arg(QT_STRINGIFY(NIGHTLY));
-#endif
-    ui->subtitleLabel->setFont(font2);
-    ui->subtitleLabel->setText(subtitleText);
+    auto *headline = makeLabel(tr("a quiet place for every frame."), CuqTheme::cleanFont(24, true),
+                               CuqTheme::ink, this);
+    layout->addWidget(headline);
+    layout->addSpacing(14);
 
-    // set update font & text
-    QFont font3 = QFont("Lato", 10 + modifier);
-    font3.setStyleName("Regular");
-    ui->updateLabel->setFont(font3);
-    ui->updateLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    ui->updateLabel->setOpenExternalLinks(true);
+    auto *version = makeLabel(tr("Cuq 1.0  /  the pixel-styled qView derivative"), CuqTheme::readableFont(11),
+                              CuqTheme::muted, this);
+    layout->addWidget(version);
+    layout->addSpacing(10);
 
-    // set infolabel2 font, text, and properties
-    QFont font4 = QFont("Lato", 8 + modifier);
-    font4.setStyleName("Regular");
-    const QString labelText2 =
-            tr("Built with Qt %1 (%2)<br>"
-               R"(Source code available under GPLv3 on <a style="color: #03A9F4; text-decoration:none;" href="https://github.com/jurplel/qView">GitHub</a><br>)"
-               "Icon glyph created by Guilhem from the Noun Project<br>"
-               "Copyright © %3 jurplel and qView contributors")
-                    .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture(), "2018-2025");
+    auto *description = makeLabel(
+            tr("Fast, local image viewing with fit, zoom, rotation, animated frames, "
+               "slideshows and a clean fullscreen viewing mode. Built on the open-source "
+               "qView engine by jurplel and contributors."),
+            CuqTheme::cleanFont(12), CuqTheme::ink, this);
+    description->setStyleSheet(QStringLiteral("background: transparent; color: #d6d1c7;"));
+    layout->addWidget(description);
+    layout->addSpacing(22);
+    layout->addWidget(makeRule(this));
+    layout->addSpacing(18);
 
-    ui->infoLabel2->setFont(font4);
-    ui->infoLabel2->setText(labelText2);
+    auto *credits = makeLabel(
+            tr("Qt %1 (%2)  /  GPLv3  /  original qView (c) jurplel and contributors<br>"
+               "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/ZerooTTwo/Cuq'>github.com/ZerooTTwo/Cuq</a>"
+               "&nbsp;&nbsp; · &nbsp;&nbsp;"
+               "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/jurplel/qView'>upstream qView</a>")
+                    .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture()),
+            CuqTheme::pixelFont(10), CuqTheme::muted, this);
+    credits->setTextFormat(Qt::RichText);
+    credits->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    credits->setOpenExternalLinks(true);
+    layout->addWidget(credits);
+    layout->addSpacing(8);
 
-    ui->infoLabel2->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    ui->infoLabel2->setOpenExternalLinks(true);
+    statusLabel = makeLabel(QString(), CuqTheme::pixelFont(10), CuqTheme::faint, this);
+    layout->addWidget(statusLabel);
+    layout->addStretch(1);
 
-#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    if (latestVersionNum < 0.0) {
-        qvApp->checkUpdates(false);
-        latestVersionNum = 0.0;
-    }
-#endif // QV_DISABLE_ONLINE_VERSION_CHECK
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
+    buttons->button(QDialogButtonBox::Close)->setText(tr("close"));
+    buttons->button(QDialogButtonBox::Close)->setCursor(Qt::PointingHandCursor);
+    buttons->button(QDialogButtonBox::Close)->setMinimumSize(118, 38);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    layout->addWidget(buttons);
 
     updateText();
 }
 
-QVAboutDialog::~QVAboutDialog()
-{
-    delete ui;
-}
+QVAboutDialog::~QVAboutDialog() = default;
 
 void QVAboutDialog::updateText()
 {
-#ifndef QV_DISABLE_ONLINE_VERSION_CHECK
-    QString updateText = tr("Checking for updates...");
+    if (!statusLabel)
+        return;
     if (latestVersionNum > VERSION) {
-        //: %1 is a version number e.g. "4.0 update available"
-        updateText = tr("%1 update available").arg(QString::number(latestVersionNum, 'f', 1));
-    } else if (latestVersionNum > 0.0) {
-        updateText = tr("No updates available");
-    } else if (latestVersionNum < 0.0) {
-        updateText = tr("Error checking for updates");
+        statusLabel->setText(tr("a newer version, %1, is available")
+                                     .arg(QString::number(latestVersionNum, 'f', 1)));
+    } else {
+        statusLabel->setText(tr("this build is ready to view."));
     }
-    updateText += +"<br>";
-#else
-    QString updateText = "";
-#endif // QV_DISABLE_ONLINE_VERSION_CHECK
-    ui->updateLabel->setText(
-            updateText
-            + R"(<a style="color: #03A9F4; text-decoration:none;" href="https://interversehq.com/qview/">interversehq.com/qview</a>)");
+}
+
+void QVAboutDialog::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    painter.fillRect(rect(), QColor(QStringLiteral("#060606")));
+    QRadialGradient glow(QPointF(width() * 0.3, 30), width() * 0.85);
+    glow.setColorAt(0.0, QColor(255, 176, 102, 34));
+    glow.setColorAt(0.54, QColor(255, 176, 102, 10));
+    glow.setColorAt(1.0, QColor(0, 0, 0, 0));
+    painter.fillRect(QRect(0, 0, width(), 170), glow);
+
+    QFont font = CuqTheme::pixelFont(82);
+    font.setLetterSpacing(QFont::AbsoluteSpacing, 3.0);
+    painter.setFont(font);
+    const int baseline = 124;
+    const QFontMetricsF metrics(font);
+    const qreal widthCuq = metrics.horizontalAdvance(QStringLiteral("cuq"));
+    painter.setPen(CuqTheme::ink);
+    painter.drawText(QPointF(44, baseline), QStringLiteral("cuq"));
+    painter.setPen(CuqTheme::accent);
+    painter.drawText(QPointF(44 + widthCuq, baseline), QStringLiteral("."));
+
+    painter.setFont(CuqTheme::pixelFont(9));
+    painter.setPen(CuqTheme::faint);
+    painter.drawText(QPointF(width() - 142, 48), QStringLiteral("LOCAL / OFFLINE"));
+    painter.drawLine(48, 168, width() - 48, 168);
 }
 
 double QVAboutDialog::getLatestVersionNum() const

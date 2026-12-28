@@ -11,6 +11,10 @@
 #include <QNetworkAccessManager>
 #include <QStack>
 
+class CuqTitleBar;
+class CuqHome;
+class CuqHud;
+
 namespace Ui {
 class MainWindow;
 }
@@ -125,6 +129,8 @@ public:
 public slots:
     void openFile(const QString &fileName);
 
+    void showCuqHome();
+
     void toggleSlideshow();
 
     void slideshowAction();
@@ -137,6 +143,14 @@ public slots:
 
 protected:
     bool event(QEvent *event) override;
+
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+#else
+    bool nativeEvent(const QByteArray &eventType, void *message, long *result) override;
+#endif
 
     void contextMenuEvent(QContextMenuEvent *event) override;
 
@@ -159,8 +173,22 @@ protected slots:
     void shortcutsUpdated();
 
 private:
+    void setupCuqChrome();
+    void layoutCuqOverlays();
+    void refreshCuqChrome();
+    void refreshCuqHud();
+    void showCuqMenu(const QPoint &globalPos);
+    QStringList cuqRecentPaths() const;
+
     Ui::MainWindow *ui;
     QVGraphicsView *graphicsView;
+
+    CuqTitleBar *cuqTitleBar = nullptr;
+    CuqHome *cuqHome = nullptr;
+    CuqHud *cuqHud = nullptr;
+    QTimer *cuqHudTimer = nullptr;
+    bool cuqHomeActive = true;
+    int cuqViewportInset = -1;
 
     QMenu *contextMenu;
     QMenu *virtualMenu;

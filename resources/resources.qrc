@@ -3,8 +3,12 @@
         <file>Lato-Light.ttf</file>
         <file>Lato-Regular.ttf</file>
         <file>MaterialIconsOutlined-Regular.otf</file>
+        <file>fonts/CueClean.ttf</file>
+        <file>fonts/CueOmni.ttf</file>
+        <file>fonts/CueReadable.ttf</file>
     </qresource>
     <qresource prefix="/images">
         <file>checkmark.png</file>
+        <file>cuq.png</file>
     </qresource>
 </RCC>

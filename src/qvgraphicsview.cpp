@@ -403,6 +403,8 @@ void QVGraphicsView::zoom(qreal scaleFactor, const QPoint &pos)
     if (qvGetSettingBool(ScalingEnabled) && !isOriginalSize) {
         expensiveScaleTimerNew->start();
     }
+
+    emit scaleChanged(currentScale);
 }
 
 void QVGraphicsView::scaleExpensively()
@@ -548,6 +550,8 @@ void QVGraphicsView::originalSize()
     absoluteTransform = transform();
 
     isOriginalSize = true;
+
+    emit scaleChanged(1.0);
 }
 
 void QVGraphicsView::goToFile(const GoToFileMode &mode, int index)
@@ -738,6 +742,8 @@ void QVGraphicsView::fitInViewMarginless(const QRectF &rect)
     currentScale = 1.0;
     updateFilteringMode();
     zoomBasisScaleFactor = 1.0;
+
+    emit scaleChanged(1.0);
 }
 
 void QVGraphicsView::fitInViewMarginless(const QGraphicsItem *item)

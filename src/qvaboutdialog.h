@@ -4,9 +4,7 @@
 #include <QDialog>
 #include <QtNetwork>
 
-namespace Ui {
-class QVAboutDialog;
-}
+class QLabel;
 
 class QVAboutDialog : public QDialog
 {
@@ -22,9 +20,8 @@ public:
     void setLatestVersionNum(double value);
 
 private:
-    Ui::QVAboutDialog *ui;
-
     double latestVersionNum;
+    QLabel *statusLabel = nullptr;
 };
 
 #endif // QVABOUTDIALOG_H

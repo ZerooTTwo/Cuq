@@ -56,6 +56,7 @@ public:
     }
     const QPixmap &getLoadedPixmap() const { return imageCore.getLoadedPixmap(); }
     const QMovie &getLoadedMovie() const { return imageCore.getLoadedMovie(); }
+    qreal getCurrentScale() const { return currentScale; }
 
 signals:
     void cancelSlideshow();
@@ -63,6 +64,8 @@ signals:
     void fileChanged();
 
     void updatedLoadedPixmapItem();
+
+    void scaleChanged(qreal scale);
 
 protected:
     void wheelEvent(QWheelEvent *event) override;

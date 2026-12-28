@@ -1,8 +1,10 @@
 #include "mainwindow.h"
 #include "qvapplication.h"
 #include "qvwin32functions.h"
+#include "cuqtheme.h"
 
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QThreadPool>
 
 int main(int argc, char *argv[])
@@ -14,6 +16,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName("Cuq");
     QCoreApplication::setApplicationVersion(QString::number(VERSION));
     QVApplication app(argc, argv);
+    CuqTheme::install(&app);
+    app.setWindowIcon(QIcon(QStringLiteral(":/images/cuq.png")));
 
     QCommandLineParser parser;
     parser.addHelpOption();
