@@ -51,6 +51,8 @@ public:
     explicit CuqTitleBar(QWidget *parent = nullptr);
 
     void setSubtitle(const QString &subtitle);
+    void setBadge(const QString &badge);
+    void setDialogMode(bool dialogMode);
     void setMaximized(bool maximized);
     bool captionAreaContains(const QPoint &localPos) const;
 
@@ -65,7 +67,9 @@ private:
     CuqWindowButton *m_maximizeButton;
     CuqWindowButton *m_closeButton;
     QString m_subtitle;
+    QString m_badge;
     QFont m_wordmarkFont;
+    bool m_dialogMode;
 };
 
 class CuqHud : public QWidget

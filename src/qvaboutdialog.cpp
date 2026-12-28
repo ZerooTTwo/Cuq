@@ -1,9 +1,10 @@
 #include "qvaboutdialog.h"
 
 #include "cuqtheme.h"
+#include "cuqwidgets.h"
 #include "qvapplication.h"
 
-#include <QDialogButtonBox>
+#include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -17,9 +18,6 @@ QLabel *makeLabel(const QString &text, const QFont &font, const QColor &color, Q
 {
     auto *label = new QLabel(text, parent);
     label->setFont(font);
-    QPalette pal = label->palette();
-    pal.setColor(QPalette::WindowText, color);
-    label->setPalette(pal);
     label->setStyleSheet(QStringLiteral("background: transparent; color: %1;").arg(color.name()));
     label->setWordWrap(true);
     return label;
@@ -29,8 +27,29 @@ QFrame *makeRule(QWidget *parent)
 {
     auto *rule = new QFrame(parent);
     rule->setFixedHeight(1);
-    rule->setStyleSheet(QStringLiteral("background: #2a2723; border: none;"));
+    rule->setStyleSheet(QStringLiteral("background: #28241f; border: none;"));
     return rule;
+}
+
+QFrame *makeFeature(const QString &number, const QString &title, const QString &body, QWidget *parent)
+{
+    auto *card = new QFrame(parent);
+    card->setObjectName(QStringLiteral("cuqFeature"));
+    card->setFixedHeight(92);
+    card->setStyleSheet(QStringLiteral(
+            "QFrame#cuqFeature { background-color: #0b0b0a; border: 1px solid #211e1a;"
+            " border-radius: 4px; }"
+            "QFrame#cuqFeature QLabel { background: transparent; border: none; }"));
+    auto *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(14, 10, 14, 10);
+    layout->setSpacing(3);
+    layout->addWidget(makeLabel(number, CuqTheme::pixelFont(9), CuqTheme::accent(), card));
+    layout->addWidget(makeLabel(title, CuqTheme::pixelFont(14), CuqTheme::ink(), card));
+    auto *bodyLabel = makeLabel(body, CuqTheme::readableFont(11), QColor(QStringLiteral("#817b72")), card);
+    bodyLabel->setWordWrap(true);
+    layout->addWidget(bodyLabel);
+    layout->addStretch(1);
+    return card;
 }
 }
 
@@ -38,64 +57,120 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     : QDialog(parent), latestVersionNum(givenLatestVersionNum)
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowFlags((windowFlags() & ~Qt::WindowContextHelpButtonHint) | Qt::CustomizeWindowHint);
+    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
     setWindowModality(Qt::WindowModal);
     setWindowTitle(tr("About Cuq"));
-    setFixedSize(560, 500);
+    setFixedSize(720, 540);
+
+    m_titleBar = new CuqTitleBar(this);
+    m_titleBar->setDialogMode(true);
+    m_titleBar->setSubtitle(tr("about cuq"));
+    m_titleBar->setBadge(QStringLiteral("CUQ / 1.0"));
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(48, 172, 48, 28);
+    layout->setContentsMargins(46, 68, 46, 22);
     layout->setSpacing(0);
 
-    auto *tagline = makeLabel(tr("the image is the interface."), CuqTheme::pixelFont(15),
-                              QColor(QStringLiteral("#ffb066")), this);
-    layout->addWidget(tagline);
-    layout->addSpacing(20);
+    // Hero: painted wordmark on the left, editorial heading on the right.
+    auto *hero = new QHBoxLayout();
+    hero->setSpacing(26);
+    auto *brandSpace = new QWidget(this);
+    brandSpace->setFixedSize(246, 126);
+    hero->addWidget(brandSpace);
 
-    auto *headline = makeLabel(tr("a quiet place for every frame."), CuqTheme::cleanFont(24, true),
+    auto *heroCopy = new QVBoxLayout();
+    heroCopy->setSpacing(0);
+    auto *eyebrow = makeLabel(tr("ABOUT / LOCAL-FIRST"), CuqTheme::pixelFont(10),
+                              CuqTheme::accent(), this);
+    heroCopy->addWidget(eyebrow);
+    heroCopy->addSpacing(10);
+    auto *headline = makeLabel(tr("a quiet place\nfor every frame."), CuqTheme::cleanFont(22, true),
                                CuqTheme::ink(), this);
-    layout->addWidget(headline);
-    layout->addSpacing(14);
+    headline->setStyleSheet(QStringLiteral("background: transparent; color: #f4f2ea; line-height: 110%;"));
+    heroCopy->addWidget(headline);
+    heroCopy->addSpacing(9);
+    heroCopy->addWidget(makeLabel(tr("no library. no account. no upload."),
+                                  CuqTheme::readableFont(12), CuqTheme::muted(), this));
+    heroCopy->addStretch(1);
+    hero->addLayout(heroCopy, 1);
+    layout->addLayout(hero);
 
-    auto *version = makeLabel(tr("Cuq 1.0  /  the pixel-styled qView derivative"), CuqTheme::readableFont(11),
-                              CuqTheme::muted(), this);
-    layout->addWidget(version);
-    layout->addSpacing(10);
-
-    auto *description = makeLabel(
-            tr("Fast, local image viewing with fit, zoom, rotation, animated frames, "
-               "slideshows and a clean fullscreen viewing mode. Built on the open-source "
-               "qView engine by jurplel and contributors."),
-            CuqTheme::cleanFont(12), CuqTheme::ink(), this);
-    description->setStyleSheet(QStringLiteral("background: transparent; color: #d6d1c7;"));
-    layout->addWidget(description);
-    layout->addSpacing(22);
     layout->addWidget(makeRule(this));
-    layout->addSpacing(18);
+    layout->addSpacing(15);
+
+    auto *specRow = new QHBoxLayout();
+    specRow->setSpacing(12);
+    auto *versionChip = makeLabel(tr("CUQ 1.0"), CuqTheme::pixelFont(10),
+                                  QColor(QStringLiteral("#ffc18a")), this);
+    versionChip->setWordWrap(false);
+    versionChip->setStyleSheet(QStringLiteral(
+            "background-color: rgba(255, 176, 102, 22); color: #ffc18a; border: 1px solid #513a27;"
+            " border-radius: 9px; padding: 2px 10px;"));
+    specRow->addWidget(versionChip);
+    specRow->addWidget(makeLabel(QStringLiteral("QT %1  /  %2")
+                                         .arg(QStringLiteral(QT_VERSION_STR),
+                                              QSysInfo::buildCpuArchitecture().toUpper()),
+                                 CuqTheme::pixelFont(9), CuqTheme::faint(), this));
+    specRow->addStretch(1);
+    statusLabel = makeLabel(QString(), CuqTheme::pixelFont(9), CuqTheme::faint(), this);
+    statusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    specRow->addWidget(statusLabel);
+    layout->addLayout(specRow);
+
+    layout->addSpacing(13);
+    auto *description = makeLabel(
+            tr("Fast, local image viewing with fit, zoom, rotation, animated frames and slideshows. "
+               "A Cue-inspired pixel interface on top of the open-source qView engine."),
+            CuqTheme::cleanFont(13), QColor(QStringLiteral("#d6d1c7")), this);
+    layout->addWidget(description);
+    layout->addSpacing(17);
+
+    auto *features = new QHBoxLayout();
+    features->setSpacing(10);
+    features->addWidget(makeFeature(tr("01 / VIEW"), tr("look closer."),
+                                    tr("fit, zoom, rotate, frame by frame."), this));
+    features->addWidget(makeFeature(tr("02 / FLOW"), tr("move quickly."),
+                                    tr("browse a folder, or let a slideshow run."), this));
+    features->addWidget(makeFeature(tr("03 / FOCUS"), tr("stay in frame."),
+                                    tr("fullscreen with a HUD that steps aside."), this));
+    layout->addLayout(features);
+    layout->addSpacing(15);
 
     auto *credits = makeLabel(
-            tr("Qt %1 (%2)  /  GPLv3  /  original qView (c) jurplel and contributors<br>"
+            tr("built on the open-source qView engine by jurplel and contributors.<br>"
                "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/ZerooTTwo/Cuq'>github.com/ZerooTTwo/Cuq</a>"
-               "&nbsp;&nbsp; · &nbsp;&nbsp;"
-               "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/jurplel/qView'>upstream qView</a>")
-                    .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture()),
-            CuqTheme::pixelFont(10), CuqTheme::muted(), this);
+               "&nbsp;&nbsp; / &nbsp;&nbsp;"
+               "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/jurplel/qView'>upstream qView</a>"),
+            CuqTheme::readableFont(11), CuqTheme::faint(), this);
     credits->setTextFormat(Qt::RichText);
     credits->setTextInteractionFlags(Qt::TextBrowserInteraction);
     credits->setOpenExternalLinks(true);
     layout->addWidget(credits);
-    layout->addSpacing(8);
-
-    statusLabel = makeLabel(QString(), CuqTheme::pixelFont(10), CuqTheme::faint(), this);
-    layout->addWidget(statusLabel);
     layout->addStretch(1);
 
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    buttons->button(QDialogButtonBox::Close)->setText(tr("close"));
-    buttons->button(QDialogButtonBox::Close)->setCursor(Qt::PointingHandCursor);
-    buttons->button(QDialogButtonBox::Close)->setMinimumSize(118, 38);
-    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    layout->addWidget(buttons);
+    auto *footer = new QHBoxLayout();
+    footer->setSpacing(8);
+    auto *offlineDot = new QFrame(this);
+    offlineDot->setFixedSize(5, 5);
+    offlineDot->setStyleSheet(QStringLiteral("background-color: #ffb066; border: none; border-radius: 1px;"));
+    footer->addWidget(offlineDot);
+    footer->addWidget(makeLabel(QStringLiteral("LOCAL / OFFLINE"), CuqTheme::pixelFont(9),
+                                CuqTheme::faint(), this));
+    footer->addStretch(1);
+    auto *closeButton = new QPushButton(tr("close"), this);
+    closeButton->setObjectName(QStringLiteral("cuqClose"));
+    closeButton->setCursor(Qt::PointingHandCursor);
+    closeButton->setMinimumSize(118, 36);
+    closeButton->setStyleSheet(QStringLiteral(
+            "QPushButton#cuqClose { background-color: #17120e; color: #ffb066;"
+            " border: 1px solid #a66e3e; border-radius: 3px; padding: 7px 22px;"
+            " font-family: 'Cue Omni'; font-size: 14px; min-width: 74px; }"
+            "QPushButton#cuqClose:hover { background-color: #2a1b0f; border-color: #ffc996;"
+            " color: #ffd4a8; }"
+            "QPushButton#cuqClose:pressed { background-color: #392514; }"));
+    connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
+    footer->addWidget(closeButton);
+    layout->addLayout(footer);
 
     updateText();
 }
@@ -107,41 +182,59 @@ void QVAboutDialog::updateText()
     if (!statusLabel)
         return;
     if (latestVersionNum > VERSION) {
-        statusLabel->setText(tr("a newer version, %1, is available")
+        statusLabel->setText(tr("update %1 available")
                                      .arg(QString::number(latestVersionNum, 'f', 1)));
     } else {
         statusLabel->setText(tr("this build is ready to view."));
     }
 }
 
+void QVAboutDialog::resizeEvent(QResizeEvent *event)
+{
+    QDialog::resizeEvent(event);
+    if (m_titleBar)
+        m_titleBar->setGeometry(0, 0, width(), CuqTheme::TitleBarHeight);
+}
+
 void QVAboutDialog::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing, true);
 
     painter.fillRect(rect(), QColor(QStringLiteral("#060606")));
-    QRadialGradient glow(QPointF(width() * 0.3, 30), width() * 0.85);
-    glow.setColorAt(0.0, QColor(255, 176, 102, 34));
-    glow.setColorAt(0.54, QColor(255, 176, 102, 10));
-    glow.setColorAt(1.0, QColor(0, 0, 0, 0));
-    painter.fillRect(QRect(0, 0, width(), 170), glow);
+    QRadialGradient glow(QPointF(width() * 0.22, 70), width() * 0.7);
+    glow.setColorAt(0.0, QColor(255, 176, 102, 32));
+    glow.setColorAt(0.5, QColor(255, 176, 102, 9));
+    glow.setColorAt(1.0, QColor(6, 6, 6, 0));
+    painter.fillRect(rect(), glow);
 
-    QFont font = CuqTheme::pixelFont(82);
-    font.setLetterSpacing(QFont::AbsoluteSpacing, 3.0);
-    painter.setFont(font);
-    const int baseline = 124;
-    const QFontMetricsF metrics(font);
-    const qreal widthCuq = metrics.horizontalAdvance(QStringLiteral("cuq"));
+    painter.save();
+    painter.setPen(QPen(QColor(255, 239, 218, 13), 1));
+    for (int x = 16; x < width(); x += 24)
+        for (int y = 62; y < height(); y += 24)
+            painter.drawPoint(x, y);
+    painter.restore();
+
+    // The wordmark and its amber full stop are the constant across every surface.
+    QFont brandFont = CuqTheme::pixelFont(80);
+    brandFont.setLetterSpacing(QFont::AbsoluteSpacing, 2.0);
+    const QFontMetricsF brandMetrics(brandFont);
+    const int baseline = CuqTheme::TitleBarHeight + 18 + 82;
+    painter.setFont(brandFont);
     painter.setPen(CuqTheme::ink());
-    painter.drawText(QPointF(44, baseline), QStringLiteral("cuq"));
+    const qreal wordWidth = brandMetrics.horizontalAdvance(QStringLiteral("cuq"));
+    painter.drawText(QPointF(46, baseline), QStringLiteral("cuq"));
     painter.setPen(CuqTheme::accent());
-    painter.drawText(QPointF(44 + widthCuq, baseline), QStringLiteral("."));
+    painter.drawText(QPointF(46 + wordWidth, baseline), QStringLiteral("."));
 
-    painter.setFont(CuqTheme::pixelFont(9));
-    painter.setPen(CuqTheme::faint());
-    painter.drawText(QPointF(width() - 142, 48), QStringLiteral("LOCAL / OFFLINE"));
-    painter.drawLine(48, 168, width() - 48, 168);
+    painter.setFont(CuqTheme::pixelFont(15));
+    painter.setPen(CuqTheme::accent());
+    painter.drawText(QPointF(46, baseline + 26), QStringLiteral("the image is the interface."));
+
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setPen(QPen(QColor(0x2a, 0x26, 0x21), 1));
+    painter.setBrush(Qt::NoBrush);
+    painter.drawRect(rect().adjusted(0, 0, -1, -1));
 }
 
 double QVAboutDialog::getLatestVersionNum() const

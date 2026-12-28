@@ -214,6 +214,7 @@ void MainWindow::setupCuqChrome()
     QWidget *stage = ui->centralWidget;
 
     cuqTitleBar = new CuqTitleBar(stage);
+    cuqTitleBar->setBadge(tr("LOCAL / OFFLINE"));
     cuqHome = new CuqHome(stage);
     cuqHud = new CuqHud(stage);
     cuqHud->hide();

@@ -5,6 +5,7 @@
 #include <QtNetwork>
 
 class QLabel;
+class CuqTitleBar;
 
 class QVAboutDialog : public QDialog
 {
@@ -25,6 +26,10 @@ private:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+
+private:
+    CuqTitleBar *m_titleBar = nullptr;
 };
 
 #endif // QVABOUTDIALOG_H

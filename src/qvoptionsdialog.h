@@ -13,6 +13,7 @@
 namespace Ui {
 class QVOptionsDialog;
 }
+class CuqTitleBar;
 
 class QVOptionsDialog : public QDialog
 {
@@ -25,6 +26,8 @@ public:
 protected:
     void changeEvent(QEvent *event) override;
     void done(int r) override;
+    void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
     void modifySetting(QString key, QVariant value);
     void saveSettings();
@@ -65,7 +68,10 @@ private slots:
     void scrollZoomsComboBoxCurrentIndexChanged(int index);
 
 private:
+    void setupCuqPresentation();
+
     Ui::QVOptionsDialog *ui;
+    CuqTitleBar *m_titleBar = nullptr;
 
     QHash<QString, QVariant> transientSettings;
 
