@@ -148,11 +148,15 @@ bool flushFallback(QString *error)
     file.close();
 
     QProcess importer;
-    importer.start(QStringLiteral("reg.exe"), {QStringLiteral("import"), path});
+    importer.start(QStringLiteral("reg.exe"),
+                   {QStringLiteral("import"), QDir::toNativeSeparators(path)});
     if (!importer.waitForStarted(5000) || !importer.waitForFinished(30000)
         || importer.exitStatus() != QProcess::NormalExit || importer.exitCode() != 0) {
-        if (error)
-            *error = QStringLiteral("Windows 拒绝写入图片关联注册表，请检查安全软件或系统策略。");
+        if (error) {
+            const QString detail = QString::fromLocal8Bit(importer.readAllStandardError()).trimmed();
+            *error = QStringLiteral("Windows 拒绝写入图片关联注册表（reg.exe：%1），请检查安全软件或系统策略。")
+                    .arg(detail.isEmpty() ? importer.errorString() : detail);
+        }
         return false;
     }
     return true;
