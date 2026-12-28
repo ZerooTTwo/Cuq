@@ -65,6 +65,7 @@ set(PROJECT_SOURCES
     src/shortcutmanager.cpp
     src/cuqtheme.cpp
     src/cuqwidgets.cpp
+    src/cuqfileassociation.cpp
 )
 
 # Header files
@@ -85,6 +86,7 @@ set(PROJECT_HEADERS
     src/shortcutmanager.h
     src/cuqtheme.h
     src/cuqwidgets.h
+    src/cuqfileassociation.h
 )
 
 # UI form files
@@ -144,6 +146,11 @@ endif()
 add_executable(${PROJECT_NAME} ${EXECUTABLE_TYPE} ${PROJECT_SOURCES} ${PROJECT_HEADERS} ${PROJECT_FORMS} ${PROJECT_RESOURCES})
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Svg)
+
+if(WIN32)
+    # RegCreateKeyExW / RegSetValueExW for the per-user image-handler registration.
+    target_link_libraries(${PROJECT_NAME} PRIVATE Advapi32)
+endif()
 
 # Set the executable name to lowercase on Linux
 if(UNIX AND NOT APPLE)

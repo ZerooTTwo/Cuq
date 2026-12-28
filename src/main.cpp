@@ -2,10 +2,17 @@
 #include "qvapplication.h"
 #include "qvwin32functions.h"
 #include "cuqtheme.h"
+#include "cuqfileassociation.h"
 
 #include <QCommandLineParser>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFileInfo>
 #include <QIcon>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QSettings>
+#include <QSharedPointer>
 #include <QThreadPool>
 #include <QTimer>
 
@@ -25,6 +32,14 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     parser.addVersionOption();
     parser.addPositionalArgument(QObject::tr("file"), QObject::tr("The file to open."));
+    QCommandLineOption registerAssociation(
+            QStringLiteral("register-image-app"),
+            QStringLiteral("Register Cuq as a per-user Windows image viewer, then exit."));
+    QCommandLineOption unregisterAssociation(
+            QStringLiteral("unregister-image-app"),
+            QStringLiteral("Remove Cuq's Windows image-viewer registration, then exit."));
+    parser.addOption(registerAssociation);
+    parser.addOption(unregisterAssociation);
 #if defined Q_OS_WIN && WIN32_LOADED && QT_VERSION < QT_VERSION_CHECK(6, 7, 2)
     // Workaround for unicode characters getting mangled in certain cases. To support unicode
     // arguments on Windows, QCoreApplication normally ignores argv and gets them from the Windows
@@ -38,9 +53,83 @@ int main(int argc, char *argv[])
     parser.process(app);
 #endif
 
+    if (parser.isSet(registerAssociation))
+        return CuqFileAssociation::registerCuq(nullptr) ? 0 : 1;
+    if (parser.isSet(unregisterAssociation))
+        return CuqFileAssociation::unregisterCuq(nullptr) ? 0 : 1;
+
+    // Windows opens an image by starting a second Cuq.exe with the file as argv[1]. Route
+    // that request into the window that is already running instead of stacking viewers.
+    // The endpoint is scoped to the current user profile and carries only encoded paths.
+    const QString profile = QDir::homePath() + QLatin1Char('|') + qEnvironmentVariable("USERNAME");
+    const QString serverName = QStringLiteral("Cuq.SingleInstance.")
+            + QString::fromLatin1(QCryptographicHash::hash(profile.toUtf8(), QCryptographicHash::Sha1)
+                                          .toHex()
+                                          .left(20));
+    const auto revealExisting = [](MainWindow *window) {
+        if (!window)
+            return;
+        if (window->isMinimized())
+            window->showNormal();
+        window->show();
+        window->raise();
+        window->activateWindow();
+    };
+    QLocalSocket probe;
+    probe.connectToServer(serverName);
+    if (probe.waitForConnected(280)) {
+        QByteArray payload;
+        for (const QString &file : parser.positionalArguments()) {
+            if (!file.isEmpty())
+                payload += "OPEN " + file.toUtf8().toBase64() + "\n";
+        }
+        payload += "SHOW\n";
+        probe.write(payload);
+        probe.flush();
+        probe.waitForBytesWritten(1200);
+        probe.disconnectFromServer();
+        return 0;
+    }
+
+    QLocalServer server;
+    server.setSocketOptions(QLocalServer::UserAccessOption);
+    const bool listening = server.listen(serverName);
+
     auto *window = QVApplication::newWindow();
     if (!parser.positionalArguments().isEmpty())
         QVApplication::openFile(window, parser.positionalArguments().constFirst(), true);
+
+    if (listening) {
+        QObject::connect(&server, &QLocalServer::newConnection, &app, [&server, window, revealExisting]() {
+            while (QLocalSocket *socket = server.nextPendingConnection()) {
+                const auto buffer = QSharedPointer<QByteArray>::create();
+                const auto consume = [socket, buffer, window, revealExisting]() {
+                    buffer->append(socket->readAll());
+                    while (true) {
+                        const int newline = buffer->indexOf('\n');
+                        if (newline < 0)
+                            break;
+                        const QByteArray line = buffer->left(newline).trimmed();
+                        buffer->remove(0, newline + 1);
+                        if (line == "SHOW") {
+                            revealExisting(window);
+                        } else if (line.startsWith("OPEN ")) {
+                            const QString path = QString::fromUtf8(
+                                    QByteArray::fromBase64(line.mid(5)));
+                            if (!path.isEmpty() && QFileInfo(path).isFile()) {
+                                revealExisting(window);
+                                QVApplication::openFile(window, path, true);
+                            }
+                        }
+                    }
+                };
+                QObject::connect(socket, &QLocalSocket::readyRead, socket, consume);
+                QObject::connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
+                if (socket->bytesAvailable() > 0)
+                    consume();
+            }
+        });
+    }
 
     // Deterministic entry point for the visual regression captures in docs/. This is dormant
     // during normal use and only selects a dialog that a user could also open from the UI.

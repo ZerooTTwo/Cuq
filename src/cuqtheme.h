@@ -42,6 +42,10 @@ enum class Glyph
 
 void install(class QApplication *application);
 QFont pixelFont(int pixelSize);
+// CJK-capable pixel face for buttons, labels and short headings. Fusion Pixel is
+// distributed under the SIL Open Font License in resources/fonts.
+QFont pixelUiFont(int pixelSize, bool bold = false);
+QString pixelUiFamily();
 QFont readableFont(int pixelSize, bool bold = false);
 QFont cleanFont(int pixelSize, bool bold = false);
 void drawGlyph(QPainter &painter, const QRectF &rect, Glyph glyph, const QColor &color);

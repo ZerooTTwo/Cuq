@@ -11,6 +11,8 @@
 
 namespace
 {
+QString g_pixelUiFamily = QStringLiteral("Microsoft YaHei UI");
+
 QStringList withFallbacks(const QString &family)
 {
     return { family, QStringLiteral("Segoe UI"), QStringLiteral("Microsoft YaHei UI") };
@@ -18,7 +20,7 @@ QStringList withFallbacks(const QString &family)
 
 QString themeQss()
 {
-    return QString::fromLatin1(R"QSS(
+    QString qss = QString::fromLatin1(R"QSS(
 QWidget {
     color: #dedede;
     selection-background-color: #f2f2f2;
@@ -84,33 +86,35 @@ QToolTip {
     font-size: 11px;
 }
 QPushButton {
-    background-color: #0a0a0a;
-    color: #dedede;
-    border: 1px solid #2b2b2b;
-    border-radius: 4px;
-    padding: 6px 13px;
-    min-width: 64px;
-    font-family: "Cue Clean";
+    background-color: #080808;
+    color: #e8e8e8;
+    border: 1px solid #3b3b3b;
+    border-radius: 0px;
+    padding: 7px 13px;
+    min-width: 66px;
+    font-family: "__CUQ_PIXEL_UI__";
     font-size: 12px;
 }
 QPushButton:hover {
-    border-color: #707070;
-    color: #ffffff;
-    background-color: #151515;
+    border-color: #f2f2f2;
+    color: #050505;
+    background-color: #f2f2f2;
 }
 QPushButton:pressed {
-    background-color: #242424;
+    background-color: #bdbdbd;
+    border-color: #bdbdbd;
+    color: #050505;
 }
 QPushButton:disabled {
     color: #4b4b4b;
-    border-color: #1d1d1d;
-    background-color: #050505;
+    border-color: #202020;
+    background-color: #060606;
 }
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {
     background-color: #0a0a0a;
     color: #e8e8e8;
     border: 1px solid #282828;
-    border-radius: 4px;
+    border-radius: 0px;
     padding: 5px 7px;
     selection-background-color: #f2f2f2;
     selection-color: #000000;
@@ -140,7 +144,7 @@ QCheckBox::indicator, QRadioButton::indicator {
     height: 15px;
     border: 1px solid #444444;
     background-color: #080808;
-    border-radius: 3px;
+    border-radius: 0px;
 }
 QCheckBox::indicator:hover, QRadioButton::indicator:hover {
     border-color: #a0a0a0;
@@ -264,14 +268,15 @@ QSlider::handle:horizontal {
 }
 QToolButton {
     background-color: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: #d0d0d0;
     padding: 4px;
+    border-radius: 0px;
 }
 QToolButton:hover {
-    color: #ffffff;
-    background-color: #161616;
-    border-radius: 3px;
+    color: #050505;
+    background-color: #f2f2f2;
+    border-color: #f2f2f2;
 }
 QStatusBar {
     background-color: #000000;
@@ -286,9 +291,10 @@ QProgressBar {
 }
 QProgressBar::chunk {
     background-color: #f2f2f2;
-    border-radius: 2px;
+    border-radius: 0px;
 }
 )QSS");
+    return qss.replace(QStringLiteral("__CUQ_PIXEL_UI__"), g_pixelUiFamily);
 }
 }
 
@@ -300,6 +306,23 @@ void install(QApplication *application)
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/CueReadable.ttf"));
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/CueOmni.ttf"));
     QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/MaterialIconsOutlined-Regular.otf"));
+    const int pixelId = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/FusionPixel12.ttf"));
+    if (pixelId >= 0) {
+        const QStringList families = QFontDatabase::applicationFontFamilies(pixelId);
+        // The proportional archive ships several regional glyph sets. Its name table uses
+        // "zh-Hans" while some releases use "zh_hans"; accept both spellings.
+        bool foundChinese = false;
+        for (const QString &family : families) {
+            const QString normalized = QString(family).replace(QLatin1Char('-'), QLatin1Char('_'));
+            if (normalized.contains(QStringLiteral("zh_hans"), Qt::CaseInsensitive)) {
+                g_pixelUiFamily = family;
+                foundChinese = true;
+                break;
+            }
+        }
+        if (!foundChinese && !families.isEmpty())
+            g_pixelUiFamily = families.first();
+    }
 
     if (auto *fusion = QStyleFactory::create(QStringLiteral("Fusion")))
         application->setStyle(fusion);
@@ -345,6 +368,23 @@ QFont pixelFont(int pixelSize)
     return font;
 }
 
+QFont pixelUiFont(int pixelSize, bool bold)
+{
+    QFont font;
+    font.setFamilies({ g_pixelUiFamily, QStringLiteral("Microsoft YaHei UI"),
+                       QStringLiteral("Cue Clean"), QStringLiteral("Segoe UI") });
+    font.setPixelSize(pixelSize);
+    font.setBold(bold);
+    font.setStyleStrategy(QFont::NoAntialias);
+    font.setHintingPreference(QFont::PreferFullHinting);
+    return font;
+}
+
+QString pixelUiFamily()
+{
+    return g_pixelUiFamily;
+}
+
 QFont readableFont(int pixelSize, bool bold)
 {
     QFont font;
@@ -365,125 +405,137 @@ QFont cleanFont(int pixelSize, bool bold)
 
 void drawGlyph(QPainter &painter, const QRectF &rect, Glyph glyph, const QColor &color)
 {
+    // Cue's controls are tiny monochrome pixel marks: no curves, no gradients and no
+    // antialiasing. Every glyph lives on the same 15 x 15 bitmap grid so title-bar
+    // buttons and the floating HUD feel like one set.
     painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    const qreal side = qMin<qreal>(18.0, qMin(rect.width(), rect.height()) * 0.58);
-    const QPointF c = rect.center();
-    const qreal l = c.x() - side / 2.0;
-    const qreal r = c.x() + side / 2.0;
-    const qreal t = c.y() - side / 2.0;
-    const qreal b = c.y() + side / 2.0;
-    const qreal corner = side * 0.23;
-
-    QPen pen(color, qMax<qreal>(1.25, side * 0.085), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    painter.setPen(pen);
-    painter.setBrush(Qt::NoBrush);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    constexpr int Grid = 15;
+    const int cell = 1;
+    const int ox = qRound(rect.center().x() - Grid * cell / 2.0);
+    const int oy = qRound(rect.center().y() - Grid * cell / 2.0);
+    const auto px = [&](int x, int y) {
+        painter.fillRect(ox + x * cell, oy + y * cell, cell, cell, color);
+    };
+    const auto block = [&](int x0, int x1, int y0, int y1) {
+        painter.fillRect(ox + x0 * cell, oy + y0 * cell,
+                         (x1 - x0 + 1) * cell, (y1 - y0 + 1) * cell, color);
+    };
 
     switch (glyph) {
     case Glyph::Minimize:
-        painter.drawLine(QPointF(l + side * 0.12, c.y() + side * 0.30),
-                         QPointF(r - side * 0.12, c.y() + side * 0.30));
+        block(3, 11, 8, 9);
         break;
     case Glyph::Maximize:
-        painter.drawRoundedRect(QRectF(c.x() - side * 0.34, c.y() - side * 0.34,
-                                       side * 0.68, side * 0.68), 1.2, 1.2);
+        block(3, 11, 3, 3);
+        block(3, 11, 11, 11);
+        block(3, 3, 4, 10);
+        block(11, 11, 4, 10);
         break;
     case Glyph::Restore:
-        painter.drawRoundedRect(QRectF(c.x() - side * 0.22, c.y() - side * 0.22,
-                                       side * 0.56, side * 0.56), 1.1, 1.1);
-        painter.drawLine(QPointF(c.x() - side * 0.06, t + side * 0.12),
-                         QPointF(c.x() + side * 0.34, t + side * 0.12));
-        painter.drawLine(QPointF(c.x() - side * 0.34, c.y() - side * 0.06),
-                         QPointF(c.x() - side * 0.34, c.y() + side * 0.34));
+        // Back window: top and left edges survive above the front window.
+        block(2, 8, 2, 2);
+        block(2, 2, 3, 7);
+        block(8, 8, 3, 5);
+        // Front window.
+        block(5, 12, 5, 5);
+        block(5, 12, 12, 12);
+        block(5, 5, 6, 11);
+        block(12, 12, 6, 11);
         break;
     case Glyph::Close:
-        painter.drawLine(QPointF(l + side * 0.16, t + side * 0.16),
-                         QPointF(r - side * 0.16, b - side * 0.16));
-        painter.drawLine(QPointF(r - side * 0.16, t + side * 0.16),
-                         QPointF(l + side * 0.16, b - side * 0.16));
+        for (int i = 3; i <= 11; ++i) {
+            px(i, i);
+            px(14 - i, i);
+        }
         break;
-    case Glyph::Previous: {
-        painter.drawLine(QPointF(l + side * 0.15, t + side * 0.17),
-                         QPointF(l + side * 0.15, b - side * 0.17));
-        QPainterPath path;
-        path.moveTo(r - side * 0.14, t + side * 0.17);
-        path.lineTo(l + side * 0.26, c.y());
-        path.lineTo(r - side * 0.14, b - side * 0.17);
-        painter.drawPath(path);
+    case Glyph::Previous:
+        block(3, 4, 3, 11);
+        for (int d = 0; d <= 4; ++d) {
+            block(7 + d, 11, 7 - d, 7 - d);
+            block(7 + d, 11, 7 + d, 7 + d);
+        }
         break;
-    }
-    case Glyph::Next: {
-        painter.drawLine(QPointF(r - side * 0.15, t + side * 0.17),
-                         QPointF(r - side * 0.15, b - side * 0.17));
-        QPainterPath path;
-        path.moveTo(l + side * 0.14, t + side * 0.17);
-        path.lineTo(r - side * 0.26, c.y());
-        path.lineTo(l + side * 0.14, b - side * 0.17);
-        painter.drawPath(path);
-        break;
-    }
-    case Glyph::ZoomIn:
-        painter.drawLine(QPointF(l + side * 0.17, c.y()), QPointF(r - side * 0.17, c.y()));
-        painter.drawLine(QPointF(c.x(), t + side * 0.17), QPointF(c.x(), b - side * 0.17));
+    case Glyph::Next:
+        block(11, 12, 3, 11);
+        for (int d = 0; d <= 4; ++d) {
+            block(3, 7 - d, 7 - d, 7 - d);
+            block(3, 7 - d, 7 + d, 7 + d);
+        }
         break;
     case Glyph::ZoomOut:
-        painter.drawLine(QPointF(l + side * 0.17, c.y()), QPointF(r - side * 0.17, c.y()));
+        block(3, 11, 7, 8);
         break;
-    case Glyph::Fit: {
-        const qreal inset = side * 0.13;
-        const qreal left = l + inset, right = r - inset, top = t + inset, bottom = b - inset;
-        const qreal len = side * 0.24;
-        painter.drawLine(QPointF(left, top + len), QPointF(left, top));
-        painter.drawLine(QPointF(left, top), QPointF(left + len, top));
-        painter.drawLine(QPointF(right - len, top), QPointF(right, top));
-        painter.drawLine(QPointF(right, top), QPointF(right, top + len));
-        painter.drawLine(QPointF(left, bottom - len), QPointF(left, bottom));
-        painter.drawLine(QPointF(left, bottom), QPointF(left + len, bottom));
-        painter.drawLine(QPointF(right - len, bottom), QPointF(right, bottom));
-        painter.drawLine(QPointF(right, bottom), QPointF(right, bottom - len));
+    case Glyph::ZoomIn:
+        block(3, 11, 7, 8);
+        block(7, 8, 3, 11);
         break;
-    }
+    case Glyph::Fit:
+        // Four crisp corner brackets.
+        block(2, 6, 2, 2);
+        block(2, 2, 3, 6);
+        block(8, 12, 2, 2);
+        block(12, 12, 3, 6);
+        block(2, 6, 12, 12);
+        block(2, 2, 8, 11);
+        block(8, 12, 12, 12);
+        block(12, 12, 8, 11);
+        break;
     case Glyph::Rotate: {
-        const QRectF circle(c.x() - side * 0.34, c.y() - side * 0.34,
-                            side * 0.68, side * 0.68);
-        painter.drawArc(circle, 55 * 16, 285 * 16);
-        const QPointF tip(r - side * 0.04, c.y() - side * 0.36);
-        painter.drawLine(tip, QPointF(tip.x() - side * 0.22, tip.y() - side * 0.01));
-        painter.drawLine(tip, QPointF(tip.x() + side * 0.01, tip.y() + side * 0.22));
+        // Clockwise circular arrow, drawn cell by cell.
+        static const char *const bitmap[Grid] = {
+            "....#####......",
+            "..##.....##....",
+            ".#.........#...",
+            ".#.........##..",
+            "#...........#..",
+            "#..........###.",
+            "#............#.",
+            "#............#.",
+            "#............#.",
+            ".#..........#..",
+            ".#..........#..",
+            "..#........#...",
+            "..##......##...",
+            "....######.....",
+            "..............."
+        };
+        for (int y = 0; y < Grid; ++y) {
+            for (int x = 0; x < Grid && bitmap[y][x] != '\0'; ++x) {
+                if (bitmap[y][x] == '#')
+                    px(x, y);
+            }
+        }
         break;
     }
-    case Glyph::Info:
-        painter.drawEllipse(c, side * 0.38, side * 0.38);
-        painter.drawPoint(QPointF(c.x(), c.y() - side * 0.17));
-        painter.drawLine(QPointF(c.x(), c.y() - side * 0.02),
-                         QPointF(c.x(), c.y() + side * 0.21));
-        break;
-    case Glyph::Play: {
-        painter.setPen(QPen(color, qMax<qreal>(1.25, side * 0.07), Qt::SolidLine,
-                            Qt::RoundCap, Qt::RoundJoin));
-        painter.setBrush(color);
-        QPolygonF triangle;
-        triangle << QPointF(c.x() - side * 0.18, c.y() - side * 0.30)
-                 << QPointF(c.x() + side * 0.31, c.y())
-                 << QPointF(c.x() - side * 0.18, c.y() + side * 0.30);
-        painter.drawPolygon(triangle);
+    case Glyph::Info: {
+        for (int y = 0; y < Grid; ++y) {
+            for (int x = 0; x < Grid; ++x) {
+                const int dx = x - 7;
+                const int dy = y - 7;
+                const int distance = dx * dx + dy * dy;
+                if (distance >= 25 && distance <= 36)
+                    px(x, y);
+            }
+        }
+        block(7, 7, 3, 4);
+        block(7, 7, 6, 10);
         break;
     }
-    case Glyph::Pause: {
-        QPen wide(color, qMax<qreal>(2.0, side * 0.13), Qt::SolidLine, Qt::FlatCap);
-        painter.setPen(wide);
-        painter.drawLine(QPointF(c.x() - side * 0.17, c.y() - side * 0.30),
-                         QPointF(c.x() - side * 0.17, c.y() + side * 0.30));
-        painter.drawLine(QPointF(c.x() + side * 0.17, c.y() - side * 0.30),
-                         QPointF(c.x() + side * 0.17, c.y() + side * 0.30));
+    case Glyph::Play:
+        for (int d = 0; d <= 4; ++d) {
+            block(4, 9 - d, 7 - d, 7 - d);
+            block(4, 9 - d, 7 + d, 7 + d);
+        }
         break;
-    }
+    case Glyph::Pause:
+        block(4, 5, 3, 11);
+        block(9, 10, 3, 11);
+        break;
     case Glyph::Menu:
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(color);
-        painter.drawEllipse(QPointF(c.x() - side * 0.27, c.y()), side * 0.075, side * 0.075);
-        painter.drawEllipse(QPointF(c.x(), c.y()), side * 0.075, side * 0.075);
-        painter.drawEllipse(QPointF(c.x() + side * 0.27, c.y()), side * 0.075, side * 0.075);
+        block(2, 3, 7, 8);
+        block(7, 8, 7, 8);
+        block(12, 13, 7, 8);
         break;
     }
     painter.restore();

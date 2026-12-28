@@ -1,6 +1,7 @@
 #include "qvoptionsdialog.h"
 #include "ui_qvoptionsdialog.h"
 #include "qvapplication.h"
+#include "cuqfileassociation.h"
 #include "cuqtheme.h"
 #include "cuqwidgets.h"
 #include <QColorDialog>
@@ -36,9 +37,9 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     setWindowTitle(tr("Settings"));
     setObjectName("QVOptionsDialog");
 
-    resize(840, 590);
-    setMinimumSize(840, 590);
-    setMaximumSize(840, 590);
+    resize(1120, 740);
+    setMinimumSize(1120, 740);
+    setMaximumSize(1120, 740);
     setupCuqPresentation();
 
     qvApp->ensureFontLoaded(":/fonts/MaterialIconsOutlined-Regular.otf");
@@ -117,7 +118,7 @@ void QVOptionsDialog::setupCuqPresentation()
 {
     m_titleBar = new CuqTitleBar(this);
     m_titleBar->setDialogMode(true);
-    m_titleBar->setSubtitle(tr("settings"));
+    m_titleBar->setSubtitle(QStringLiteral("设置"));
     m_titleBar->setGeometry(0, 0, width(), CuqTheme::TitleBarHeight);
     m_titleBar->raise();
 
@@ -130,10 +131,10 @@ void QVOptionsDialog::setupCuqPresentation()
         const char *description;
     };
     const QList<PageCopy> copy = {
-        { "01 / WINDOW", "window", "frame, size and background." },
-        { "02 / IMAGE", "image", "scaling, zoom, colour and motion." },
-        { "03 / BEHAVIOUR", "behaviour", "folders, slideshows and local history." },
-        { "04 / SHORTCUTS", "shortcuts", "double-click a binding to change it." }
+        { "01 / 窗口", "窗口", "边框、尺寸与背景。" },
+        { "02 / 图像", "图像", "缩放、色彩与动态画面。" },
+        { "03 / 行为", "行为", "文件夹、幻灯片与本地记录。" },
+        { "04 / 快捷键", "快捷键", "双击按键绑定即可修改。" }
     };
     for (int i = ui->stackedWidget->count() - 1; i >= 0; --i) {
         QWidget *page = ui->stackedWidget->widget(i);
@@ -147,20 +148,20 @@ void QVOptionsDialog::setupCuqPresentation()
 
         auto *kicker = new QLabel(tr(copy.value(i).kicker), shell);
         kicker->setObjectName("cuqPageKicker");
-        kicker->setFont(CuqTheme::pixelFont(8));
+        kicker->setFont(CuqTheme::pixelUiFont(10));
         shellLayout->addWidget(kicker);
         shellLayout->addSpacing(7);
 
         auto *title = new QLabel(tr(copy.value(i).title), shell);
         title->setObjectName("cuqPageTitle");
-        title->setFont(CuqTheme::cleanFont(18, true));
+        title->setFont(CuqTheme::pixelUiFont(18, true));
         title->setWordWrap(true);
         shellLayout->addWidget(title);
         shellLayout->addSpacing(5);
 
         auto *description = new QLabel(tr(copy.value(i).description), shell);
         description->setObjectName("cuqPageDescription");
-        description->setFont(CuqTheme::cleanFont(11));
+        description->setFont(CuqTheme::pixelUiFont(11));
         description->setWordWrap(true);
         shellLayout->addWidget(description);
         shellLayout->addSpacing(13);
@@ -174,6 +175,108 @@ void QVOptionsDialog::setupCuqPresentation()
         page->show();
         ui->stackedWidget->insertWidget(i, shell);
     }
+
+    // A dedicated Windows integration page: registering Cuq is explicit, reversible and
+    // scoped to the current user. Windows itself still asks the user to confirm the default.
+    auto *assocShell = new QWidget(ui->stackedWidget);
+    assocShell->setObjectName("cuqSettingsCard");
+    assocShell->setAttribute(Qt::WA_StyledBackground, true);
+    auto *assocLayout = new QVBoxLayout(assocShell);
+    assocLayout->setContentsMargins(24, 18, 22, 14);
+    assocLayout->setSpacing(0);
+    auto *assocKicker = new QLabel(QStringLiteral("05 / WINDOWS 集成"), assocShell);
+    assocKicker->setObjectName("cuqPageKicker");
+    assocKicker->setFont(CuqTheme::pixelUiFont(10));
+    assocLayout->addWidget(assocKicker);
+    assocLayout->addSpacing(7);
+    auto *assocTitle = new QLabel(QStringLiteral("Windows 图片打开"), assocShell);
+    assocTitle->setObjectName("cuqPageTitle");
+    assocTitle->setFont(CuqTheme::pixelUiFont(18, true));
+    assocLayout->addWidget(assocTitle);
+    assocLayout->addSpacing(5);
+    auto *assocDescription = new QLabel(QStringLiteral("让 Cuq 接管「打开方式」，也能成为默认图片查看器。"), assocShell);
+    assocDescription->setObjectName("cuqPageDescription");
+    assocDescription->setFont(CuqTheme::pixelUiFont(11));
+    assocLayout->addWidget(assocDescription);
+    assocLayout->addSpacing(14);
+
+    auto *assocStatusFrame = new QFrame(assocShell);
+    assocStatusFrame->setObjectName("cuqAssocStatus");
+    auto *assocStatusLayout = new QVBoxLayout(assocStatusFrame);
+    assocStatusLayout->setContentsMargins(14, 11, 14, 11);
+    assocStatusLayout->setSpacing(6);
+    m_assocStatus = new QLabel(assocStatusFrame);
+    m_assocStatus->setObjectName("cuqAssocHeadline");
+    m_assocStatus->setFont(CuqTheme::pixelUiFont(13, true));
+    m_assocStatus->setWordWrap(true);
+    assocStatusLayout->addWidget(m_assocStatus);
+    m_assocFormats = new QLabel(assocStatusFrame);
+    m_assocFormats->setObjectName("cuqAssocFormats");
+    m_assocFormats->setFont(CuqTheme::pixelUiFont(11));
+    m_assocFormats->setWordWrap(true);
+    assocStatusLayout->addWidget(m_assocFormats);
+    assocLayout->addWidget(assocStatusFrame);
+    assocLayout->addSpacing(14);
+
+    auto *assocButtons = new QHBoxLayout();
+    assocButtons->setSpacing(8);
+    auto *registerButton = new QPushButton(QStringLiteral("接管图片打开"), assocShell);
+    registerButton->setObjectName("cuqAssocPrimary");
+    registerButton->setFont(CuqTheme::pixelUiFont(13, true));
+    registerButton->setCursor(Qt::PointingHandCursor);
+    registerButton->setFocusPolicy(Qt::NoFocus);
+    registerButton->setMinimumHeight(36);
+    m_assocUnregister = new QPushButton(QStringLiteral("撤销接管"), assocShell);
+    m_assocUnregister->setFont(CuqTheme::pixelUiFont(12));
+    m_assocUnregister->setCursor(Qt::PointingHandCursor);
+    m_assocUnregister->setFocusPolicy(Qt::NoFocus);
+    m_assocUnregister->setMinimumHeight(36);
+    auto *openSettingsButton = new QPushButton(QStringLiteral("打开默认应用"), assocShell);
+    openSettingsButton->setFont(CuqTheme::pixelUiFont(12));
+    openSettingsButton->setCursor(Qt::PointingHandCursor);
+    openSettingsButton->setFocusPolicy(Qt::NoFocus);
+    openSettingsButton->setMinimumHeight(36);
+    assocButtons->addWidget(registerButton);
+    assocButtons->addWidget(m_assocUnregister);
+    assocButtons->addWidget(openSettingsButton);
+    assocButtons->addStretch(1);
+    assocLayout->addLayout(assocButtons);
+    assocLayout->addSpacing(12);
+
+    auto *assocHint = new QLabel(
+            QStringLiteral("接管会为常见图片格式登记「用 Cuq 打开」，只写入当前用户，无需管理员权限。"
+                           "Windows 要求由你在「设置 → 默认应用」中确认默认程序，Cuq 不会静默修改默认选择。"
+                           "移动 Cuq 文件夹后，请重新点击「接管图片打开」。"),
+            assocShell);
+    assocHint->setObjectName("cuqAssocHint");
+    assocHint->setFont(CuqTheme::pixelUiFont(11));
+    assocHint->setWordWrap(true);
+    assocLayout->addWidget(assocHint);
+    assocLayout->addStretch(1);
+    ui->stackedWidget->addWidget(assocShell);
+
+    connect(registerButton, &QPushButton::clicked, this, [this]() {
+        QString error;
+        if (!CuqFileAssociation::registerCuq(&error)) {
+            QMessageBox::warning(this, QStringLiteral("无法接管图片打开"), error);
+            return;
+        }
+        refreshAssociationUi();
+        CuqFileAssociation::openDefaultAppsSettings();
+    });
+    connect(m_assocUnregister, &QPushButton::clicked, this, [this]() {
+        QString error;
+        if (!CuqFileAssociation::unregisterCuq(&error)) {
+            QMessageBox::warning(this, QStringLiteral("无法撤销接管"), error);
+            return;
+        }
+        refreshAssociationUi();
+    });
+    connect(openSettingsButton, &QPushButton::clicked, this, []() {
+        CuqFileAssociation::openDefaultAppsSettings();
+    });
+    refreshAssociationUi();
+
     ui->stackedWidget->setStyleSheet("QStackedWidget { background: transparent; border: none; }");
 
     for (QScrollArea *area : ui->stackedWidget->findChildren<QScrollArea *>()) {
@@ -199,9 +302,9 @@ void QVOptionsDialog::setupCuqPresentation()
     auto *sideLayout = new QVBoxLayout(sidebar);
     sideLayout->setContentsMargins(2, 18, 0, 10);
     sideLayout->setSpacing(0);
-    auto *sideKicker = new QLabel(QStringLiteral("SETTINGS"), sidebar);
+    auto *sideKicker = new QLabel(QStringLiteral("设置"), sidebar);
     sideKicker->setObjectName("cuqSideKicker");
-    sideKicker->setFont(CuqTheme::pixelFont(8));
+    sideKicker->setFont(CuqTheme::pixelUiFont(12));
     sideLayout->addWidget(sideKicker);
     sideLayout->addSpacing(8);
     auto *sideTitle = new QLabel(QStringLiteral("cuq."), sidebar);
@@ -215,14 +318,14 @@ void QVOptionsDialog::setupCuqPresentation()
     ui->categoryList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     sideLayout->addWidget(ui->categoryList);
     sideLayout->addStretch(1);
-    auto *localHead = new QLabel(QStringLiteral("LOCAL / OFFLINE"), sidebar);
+    auto *localHead = new QLabel(QStringLiteral("本地 / 离线"), sidebar);
     localHead->setObjectName("cuqSideLocal");
-    localHead->setFont(CuqTheme::pixelFont(8));
+    localHead->setFont(CuqTheme::pixelUiFont(10));
     sideLayout->addWidget(localHead);
     sideLayout->addSpacing(7);
-    auto *localBody = new QLabel(tr("stored on this device."), sidebar);
+    auto *localBody = new QLabel(QStringLiteral("仅保存在此设备。"), sidebar);
     localBody->setObjectName("cuqSideNote");
-    localBody->setFont(CuqTheme::cleanFont(10));
+    localBody->setFont(CuqTheme::pixelUiFont(10));
     sideLayout->addWidget(localBody);
     ui->horizontalLayout->insertWidget(0, sidebar, 0);
     ui->horizontalLayout->setStretch(0, 0);
@@ -234,19 +337,19 @@ void QVOptionsDialog::setupCuqPresentation()
     ui->buttonBox->setContentsMargins(0, 0, 0, 0);
 
     if (auto *button = ui->buttonBox->button(QDialogButtonBox::RestoreDefaults)) {
-        button->setText(tr("restore defaults"));
+        button->setText(QStringLiteral("恢复默认"));
         button->setObjectName("cuqReset");
     }
     if (auto *button = ui->buttonBox->button(QDialogButtonBox::Apply)) {
-        button->setText(tr("apply"));
+        button->setText(QStringLiteral("应用"));
         button->setObjectName("cuqApply");
     }
     if (auto *button = ui->buttonBox->button(QDialogButtonBox::Cancel)) {
-        button->setText(tr("cancel"));
+        button->setText(QStringLiteral("取消"));
         button->setObjectName("cuqCancel");
     }
     if (auto *button = ui->buttonBox->button(QDialogButtonBox::Ok)) {
-        button->setText(tr("save"));
+        button->setText(QStringLiteral("保存"));
         button->setObjectName("cuqSave");
     }
 
@@ -258,48 +361,48 @@ QDialog#QVOptionsDialog {
 QDialog#QVOptionsDialog QLabel {
     background: transparent;
     color: #8d8d8d;
-    font-family: 'Cue Readable';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageKicker {
     color: #858585;
-    font-family: 'Cue Omni';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 8px;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageTitle {
     color: #f2f2f2;
-    font-family: 'Cue Clean';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 18px;
     font-weight: 600;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageDescription {
     color: #747474;
-    font-family: 'Cue Clean';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 11px;
 }
 QDialog#QVOptionsDialog QWidget#cuqSettingsCard {
     background-color: #050505;
     border: 1px solid #1e1e1e;
-    border-radius: 8px;
+    border-radius: 0px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideKicker {
     color: #777777;
-    font-family: 'Cue Omni';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 8px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideTitle {
     color: #f2f2f2;
-    font-family: 'Cue Omni';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 22px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideLocal {
     color: #646464;
-    font-family: 'Cue Omni';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 9px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideNote {
     color: #5a5a5a;
-    font-family: 'Cue Readable';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 11px;
 }
 QDialog#QVOptionsDialog QListWidget#categoryList {
@@ -313,7 +416,7 @@ QDialog#QVOptionsDialog QListWidget#categoryList::item {
     background: transparent;
     border: none;
     border-left: 2px solid transparent;
-    border-radius: 3px;
+    border-radius: 0px;
     padding: 7px 9px;
     margin-bottom: 2px;
 }
@@ -335,10 +438,10 @@ QDialog#QVOptionsDialog QLineEdit {
     color: #dfdfdf;
     background-color: #101010;
     border: 1px solid #282828;
-    border-radius: 4px;
+    border-radius: 0px;
     selection-background-color: #444444;
     selection-color: #f2f2f2;
-    font-family: 'Cue Readable';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QComboBox:hover,
@@ -380,7 +483,7 @@ QDialog#QVOptionsDialog QRadioButton {
     color: #d3d3d3;
     background: transparent;
     spacing: 8px;
-    font-family: 'Cue Readable';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QCheckBox:disabled,
@@ -395,10 +498,10 @@ QDialog#QVOptionsDialog QRadioButton::indicator {
     border: 1px solid #454545;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator {
-    border-radius: 2px;
+    border-radius: 0px;
 }
 QDialog#QVOptionsDialog QRadioButton::indicator {
-    border-radius: 7px;
+    border-radius: 0px;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator:hover,
 QDialog#QVOptionsDialog QRadioButton::indicator:hover {
@@ -417,16 +520,21 @@ QDialog#QVOptionsDialog QRadioButton::indicator:disabled {
 QDialog#QVOptionsDialog QPushButton {
     padding: 6px 12px;
     color: #d3d3d3;
-    background-color: #101010;
-    border: 1px solid #2b2b2b;
-    border-radius: 4px;
-    font-family: 'Cue Readable';
+    background-color: #080808;
+    border: 1px solid #3b3b3b;
+    border-radius: 0px;
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QPushButton:hover {
-    color: #f2f2f2;
-    border-color: #4a4a4a;
-    background-color: #141414;
+    color: #050505;
+    border-color: #f2f2f2;
+    background-color: #f2f2f2;
+}
+QDialog#QVOptionsDialog QPushButton:pressed {
+    color: #050505;
+    border-color: #bdbdbd;
+    background-color: #bdbdbd;
 }
 QDialog#QVOptionsDialog QPushButton:disabled {
     color: #494949;
@@ -438,10 +546,10 @@ QDialog#QVOptionsDialog QTableWidget {
     background-color: #0d0d0d;
     alternate-background-color: #0f0f0f;
     border: 1px solid #232323;
-    border-radius: 4px;
+    border-radius: 0px;
     gridline-color: #191919;
     outline: 0;
-    font-family: 'Cue Readable';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QTableWidget::item {
@@ -457,7 +565,7 @@ QDialog#QVOptionsDialog QHeaderView::section {
     border: none;
     border-bottom: 1px solid #232323;
     padding: 7px 8px;
-    font-family: 'Cue Omni';
+    font-family: '__CUQ_PIXEL_UI__';
     font-size: 10px;
 }
 QDialog#QVOptionsDialog QScrollBar:vertical {
@@ -467,7 +575,7 @@ QDialog#QVOptionsDialog QScrollBar:vertical {
 }
 QDialog#QVOptionsDialog QScrollBar::handle:vertical {
     background: #353535;
-    border-radius: 3px;
+    border-radius: 0px;
     min-height: 28px;
 }
 QDialog#QVOptionsDialog QScrollBar::handle:vertical:hover {
@@ -484,25 +592,25 @@ QDialog#QVOptionsDialog QScrollBar::sub-page:vertical {
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton {
     min-width: 76px;
     padding: 7px 14px;
-    color: #c4c4c4;
-    background-color: #0e0e0e;
-    border: 1px solid #313131;
-    border-radius: 4px;
-    font-family: 'Cue Clean';
-    font-size: 11px;
+    color: #e8e8e8;
+    background-color: #080808;
+    border: 1px solid #3b3b3b;
+    border-radius: 0px;
+    font-family: '__CUQ_PIXEL_UI__';
+    font-size: 12px;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton:hover:enabled {
-    color: #f2f2f2;
-    border-color: #5f5f5f;
-    background-color: #151515;
+    color: #050505;
+    border-color: #f2f2f2;
+    background-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqReset {
     margin-left: 8px;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqApply:enabled {
-    color: #f2f2f2;
-    border-color: #717171;
-    background-color: #141414;
+    color: #e8e8e8;
+    border-color: #6a6a6a;
+    background-color: #080808;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqSave:enabled {
     color: #050505;
@@ -510,10 +618,82 @@ QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqSave:enabled {
     border-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqSave:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #050505;
+}
+QDialog#QVOptionsDialog QFrame#cuqAssocStatus {
+    background-color: #090909;
+    border: 1px solid #262626;
+    border-radius: 0px;
+}
+QDialog#QVOptionsDialog QLabel#cuqAssocHeadline {
+    color: #f2f2f2;
+    font-family: '__CUQ_PIXEL_UI__';
+    font-size: 13px;
+    font-weight: 600;
+}
+QDialog#QVOptionsDialog QLabel#cuqAssocFormats {
+    color: #9a9a9a;
+    font-family: '__CUQ_PIXEL_UI__';
+    font-size: 11px;
+}
+QDialog#QVOptionsDialog QLabel#cuqAssocHint {
+    color: #777777;
+    font-family: '__CUQ_PIXEL_UI__';
+    font-size: 11px;
+}
+QDialog#QVOptionsDialog QPushButton#cuqAssocPrimary {
+    color: #050505;
     background-color: #f2f2f2;
     border-color: #f2f2f2;
 }
-)QSS"));
+QDialog#QVOptionsDialog QPushButton#cuqAssocPrimary:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+    color: #050505;
+}
+)QSS").replace(QStringLiteral("__CUQ_PIXEL_UI__"), CuqTheme::pixelUiFamily()));
+}
+
+void QVOptionsDialog::refreshAssociationUi()
+{
+    if (!m_assocStatus || !m_assocFormats || !m_assocUnregister)
+        return;
+
+    const CuqFileAssociation::Status status = CuqFileAssociation::status();
+    if (!status.supported) {
+        m_assocStatus->setText(QStringLiteral("当前系统不支持图片关联。"));
+        m_assocFormats->setText(QStringLiteral("图片关联仅对 Windows 生效。"));
+        m_assocUnregister->setEnabled(false);
+        return;
+    }
+
+    if (!status.registered) {
+        m_assocStatus->setText(QStringLiteral("尚未接管"));
+        m_assocFormats->setText(
+                QStringLiteral("Cuq 支持 %1 种常见图片格式，可为它们登记「用 Cuq 打开」。")
+                        .arg(status.formatTotal));
+    } else if (!status.currentExecutable) {
+        m_assocStatus->setText(QStringLiteral("需要重新接管"));
+        m_assocFormats->setText(
+                QStringLiteral("之前登记的 Cuq 已不在当前位置：%1。请重新点击「接管图片打开」，"
+                               "让 Windows 指向正在运行的这个 Cuq.exe。")
+                        .arg(status.registeredExecutable));
+    } else if (status.defaultCount > 0) {
+        m_assocStatus->setText(QStringLiteral("已接管图片打开"));
+        m_assocFormats->setText(
+                QStringLiteral("已登记 %1 种图片格式，其中 %2 种默认由 Cuq 打开。可在「打开默认应用」中管理或调整。")
+                        .arg(status.formatCount)
+                        .arg(status.defaultCount));
+    } else {
+        m_assocStatus->setText(QStringLiteral("已登记，等待设为默认"));
+        m_assocFormats->setText(
+                QStringLiteral("已登记 %1 种图片格式。Windows 需要你本人确认：点击「打开默认应用」，"
+                               "在设置中找到 Cuq 或「Cuq 图片」，再选择设为默认。")
+                        .arg(status.formatCount));
+    }
+    m_assocUnregister->setEnabled(status.registered);
 }
 
 void QVOptionsDialog::paintEvent(QPaintEvent *event)
@@ -921,14 +1101,15 @@ void QVOptionsDialog::windowResizeComboBoxCurrentIndexChanged(int index)
 
 void QVOptionsDialog::populateCategories(int selectedRow)
 {
-    selectedRow = qBound(0, selectedRow, 3);
-    ui->categoryList->setFont(CuqTheme::cleanFont(12));
+    selectedRow = qBound(0, selectedRow, 4);
+    ui->categoryList->setFont(CuqTheme::pixelUiFont(12));
     ui->categoryList->clear();
     const QStringList entries = {
-        tr("01  window"),
-        tr("02  image"),
-        tr("03  behaviour"),
-        tr("04  shortcuts")
+        QStringLiteral("01  窗口"),
+        QStringLiteral("02  图像"),
+        QStringLiteral("03  行为"),
+        QStringLiteral("04  快捷键"),
+        QStringLiteral("05  图片关联")
     };
     for (const QString &entry : entries) {
         auto *item = new QListWidgetItem(entry);

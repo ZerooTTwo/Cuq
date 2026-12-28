@@ -81,23 +81,17 @@ void CuqIconButton::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
 
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF frame = QRectF(rect()).adjusted(1, 1, -1, -1);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QRect frame = rect().adjusted(1, 1, -1, -1);
     if (isChecked()) {
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0xf2, 0xf2, 0xf2));
-        painter.drawRoundedRect(frame, 4, 4);
+        painter.fillRect(frame, QColor(0xf2, 0xf2, 0xf2));
     } else if (isDown()) {
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0x26, 0x26, 0x26));
-        painter.drawRoundedRect(frame, 4, 4);
+        painter.fillRect(frame, QColor(0x32, 0x32, 0x32));
     } else if (underMouse()) {
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0x17, 0x17, 0x17));
-        painter.drawRoundedRect(frame, 4, 4);
+        painter.fillRect(frame, QColor(0x1e, 0x1e, 0x1e));
     }
 
-    QColor color = isChecked() ? QColor(0x08, 0x08, 0x08) : QColor(0xa8, 0xa8, 0xa8);
+    QColor color = isChecked() ? QColor(0x08, 0x08, 0x08) : QColor(0xb8, 0xb8, 0xb8);
     if (underMouse() && !isChecked())
         color = QColor(0xf2, 0xf2, 0xf2);
     if (!isEnabled())
@@ -121,7 +115,7 @@ void CuqWindowButton::setGlyph(CuqTheme::Glyph glyph)
     if (m_glyph == glyph)
         return;
     m_glyph = glyph;
-    setToolTip(glyph == CuqTheme::Glyph::Restore ? tr("Restore") : tr("Maximize"));
+    setToolTip(glyph == CuqTheme::Glyph::Restore ? QStringLiteral("还原") : QStringLiteral("最大化"));
     setAccessibleName(toolTip());
     update();
 }
@@ -136,32 +130,29 @@ void CuqWindowButton::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
 
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF frame = QRectF(rect()).adjusted(2, 2, -2, -2);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QRect frame = rect().adjusted(1, 1, -1, -1);
+    QColor color = QColor(0x9a, 0x9a, 0x9a);
     if (isDown()) {
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0x2a, 0x2a, 0x2a));
-        painter.drawRoundedRect(frame, 4, 4);
+        painter.fillRect(frame, QColor(0xbdbdbd));
+        color = QColor(0x05, 0x05, 0x05);
     } else if (underMouse()) {
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(m_closeButton ? QColor(0x26, 0x26, 0x26) : QColor(0x17, 0x17, 0x17));
-        painter.drawRoundedRect(frame, 4, 4);
+        painter.fillRect(frame, QColor(0xf2, 0xf2, 0xf2));
+        color = QColor(0x05, 0x05, 0x05);
     }
-
-    const QColor color = underMouse() ? QColor(0xf5, 0xf5, 0xf5) : QColor(0x9a, 0x9a, 0x9a);
     CuqTheme::drawGlyph(painter, QRectF(rect()), m_glyph, color);
 }
 
 CuqTitleBar::CuqTitleBar(QWidget *parent)
-    : QWidget(parent), m_subtitle(tr("image viewer")), m_dialogMode(false)
+    : QWidget(parent), m_subtitle(QStringLiteral("图像查看器")), m_dialogMode(false)
 {
     setFixedHeight(CuqTheme::TitleBarHeight);
     m_wordmarkFont = CuqTheme::pixelFont(18);
     m_wordmarkFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
 
-    m_minimizeButton = new CuqWindowButton(CuqTheme::Glyph::Minimize, tr("Minimize"), false, this);
-    m_maximizeButton = new CuqWindowButton(CuqTheme::Glyph::Maximize, tr("Maximize"), false, this);
-    m_closeButton = new CuqWindowButton(CuqTheme::Glyph::Close, tr("Close"), true, this);
+    m_minimizeButton = new CuqWindowButton(CuqTheme::Glyph::Minimize, QStringLiteral("最小化"), false, this);
+    m_maximizeButton = new CuqWindowButton(CuqTheme::Glyph::Maximize, QStringLiteral("最大化"), false, this);
+    m_closeButton = new CuqWindowButton(CuqTheme::Glyph::Close, QStringLiteral("关闭"), true, this);
 
     connect(m_minimizeButton, &QAbstractButton::clicked, this, [this]() {
         if (QWidget *w = window())
@@ -183,7 +174,7 @@ CuqTitleBar::CuqTitleBar(QWidget *parent)
 
 void CuqTitleBar::setSubtitle(const QString &subtitle)
 {
-    const QString cleaned = subtitle.trimmed().isEmpty() ? tr("image viewer") : subtitle.trimmed();
+    const QString cleaned = subtitle.trimmed().isEmpty() ? QStringLiteral("图像查看器") : subtitle.trimmed();
     if (m_subtitle == cleaned)
         return;
     m_subtitle = cleaned;
@@ -203,7 +194,7 @@ void CuqTitleBar::setDialogMode(bool dialogMode)
     m_dialogMode = dialogMode;
     m_minimizeButton->setVisible(!dialogMode);
     m_maximizeButton->setVisible(!dialogMode);
-    m_closeButton->setToolTip(tr("Close"));
+    m_closeButton->setToolTip(QStringLiteral("关闭"));
     update();
 }
 
@@ -257,7 +248,7 @@ void CuqTitleBar::paintEvent(QPaintEvent *event)
     painter.setPen(QColor(0x2a, 0x2a, 0x2a));
     painter.drawLine(dividerX, 14, dividerX, height() - 15);
 
-    const QFont subtitleFont = CuqTheme::cleanFont(11);
+    const QFont subtitleFont = CuqTheme::pixelUiFont(12);
     const QFontMetricsF subtitleMetrics(subtitleFont);
     const int maxSubtitleWidth = qMax(50, width() - dividerX - 160);
     const QString subtitle = subtitleMetrics.elidedText(m_subtitle, Qt::ElideRight, maxSubtitleWidth);
@@ -268,7 +259,7 @@ void CuqTitleBar::paintEvent(QPaintEvent *event)
     painter.drawText(QPointF(dividerX + 13, subtitleBaseline), subtitle);
 
     if (!m_badge.isEmpty()) {
-        const QFont badgeFont = CuqTheme::pixelFont(8);
+        const QFont badgeFont = CuqTheme::pixelUiFont(10);
         const QFontMetricsF badgeMetrics(badgeFont);
         const qreal badgeX = width() - (m_dialogMode ? 46 : 134)
                 - badgeMetrics.horizontalAdvance(m_badge);
@@ -352,33 +343,35 @@ CuqHud::CuqHud(QWidget *parent)
     setAttribute(Qt::WA_StyledBackground, true);
     setFixedHeight(56);
     setStyleSheet(QStringLiteral(
-            "#cuqHud { background-color: rgba(8, 8, 8, 232); border: 1px solid #252525;"
+            "#cuqHud { background-color: rgba(10, 10, 10, 235); border: 1px solid #2b2b2b;"
             " border-radius: 8px; }"
-            "QLabel#cuqFile { color: #f2f2f2; font-family: 'Cue Clean'; font-size: 13px; font-weight: 600; }"
-            "QLabel#cuqMeta { color: #868686; font-family: 'Cue Clean'; font-size: 11px; }"
+            "QLabel#cuqFile { color: #f2f2f2; }"
+            "QLabel#cuqMeta { color: #8a8a8a; }"
             "QLabel#cuqZoom { color: #bdbdbd; background: transparent;"
-            " border: 1px solid #2c2c2c; border-radius: 3px; padding: 2px 6px;"
-            " font-family: 'Cue Clean'; font-size: 10px; }"));
+            " border: 1px solid #2c2c2c; border-radius: 0px; padding: 2px 6px; }"));
 
     auto *row = new QHBoxLayout(this);
     row->setContentsMargins(14, 0, 9, 0);
     row->setSpacing(3);
     auto *statusDot = new QFrame(this);
     statusDot->setFixedSize(4, 4);
-    statusDot->setStyleSheet(QStringLiteral("background-color: #f2f2f2; border: none; border-radius: 2px;"));
+    statusDot->setStyleSheet(QStringLiteral("background-color: #f2f2f2; border: none; border-radius: 0px;"));
     m_titleLabel = new QLabel(this);
     m_titleLabel->setObjectName(QStringLiteral("cuqFile"));
+    m_titleLabel->setFont(CuqTheme::pixelUiFont(13, true));
     m_titleLabel->setTextInteractionFlags(Qt::NoTextInteraction);
     m_titleLabel->setMinimumWidth(0);
     m_titleLabel->setMaximumWidth(240);
     m_metaLabel = new QLabel(this);
     m_metaLabel->setObjectName(QStringLiteral("cuqMeta"));
+    m_metaLabel->setFont(CuqTheme::pixelUiFont(11));
     m_metaLabel->setMinimumWidth(0);
-    m_metaLabel->setMaximumWidth(220);
+    m_metaLabel->setMaximumWidth(340);
     m_zoomLabel = new QLabel(this);
     m_zoomLabel->setObjectName(QStringLiteral("cuqZoom"));
+    m_zoomLabel->setFont(CuqTheme::pixelUiFont(11));
     m_zoomLabel->setAlignment(Qt::AlignCenter);
-    m_zoomLabel->setToolTip(tr("Zoom relative to fit"));
+    m_zoomLabel->setToolTip(QStringLiteral("缩放比例（100% 为适应窗口）"));
     row->addWidget(statusDot);
     row->addSpacing(4);
     row->addWidget(m_titleLabel);
@@ -402,18 +395,18 @@ CuqHud::CuqHud(QWidget *parent)
         row->addSpacing(3);
     };
 
-    auto *previous = addButton(CuqTheme::Glyph::Previous, tr("Previous image  (Left)"));
-    auto *next = addButton(CuqTheme::Glyph::Next, tr("Next image  (Right)"));
+    auto *previous = addButton(CuqTheme::Glyph::Previous, QStringLiteral("上一张 (←)"));
+    auto *next = addButton(CuqTheme::Glyph::Next, QStringLiteral("下一张 (→)"));
     addDivider();
-    auto *zoomOut = addButton(CuqTheme::Glyph::ZoomOut, tr("Zoom out  (-)"));
-    auto *zoomIn = addButton(CuqTheme::Glyph::ZoomIn, tr("Zoom in  (+)"));
-    auto *fit = addButton(CuqTheme::Glyph::Fit, tr("Fit to window  (Ctrl+0)"));
+    auto *zoomOut = addButton(CuqTheme::Glyph::ZoomOut, QStringLiteral("缩小 (-)"));
+    auto *zoomIn = addButton(CuqTheme::Glyph::ZoomIn, QStringLiteral("放大 (+)"));
+    auto *fit = addButton(CuqTheme::Glyph::Fit, QStringLiteral("适应窗口 (Ctrl+0)"));
     addDivider();
-    auto *rotate = addButton(CuqTheme::Glyph::Rotate, tr("Rotate right  (R)"));
-    auto *info = addButton(CuqTheme::Glyph::Info, tr("Image information  (I)"));
-    m_slideshowButton = addButton(CuqTheme::Glyph::Play, tr("Start slideshow  (Space)"));
+    auto *rotate = addButton(CuqTheme::Glyph::Rotate, QStringLiteral("向右旋转 (R)"));
+    auto *info = addButton(CuqTheme::Glyph::Info, QStringLiteral("图片信息 (I)"));
+    m_slideshowButton = addButton(CuqTheme::Glyph::Play, QStringLiteral("开始幻灯片 (空格)"));
     m_slideshowButton->setCheckable(true);
-    m_menuButton = addButton(CuqTheme::Glyph::Menu, tr("More actions"));
+    m_menuButton = addButton(CuqTheme::Glyph::Menu, QStringLiteral("更多操作"));
 
     connect(previous, &QAbstractButton::clicked, this, &CuqHud::previousRequested);
     connect(next, &QAbstractButton::clicked, this, &CuqHud::nextRequested);
@@ -438,7 +431,7 @@ void CuqHud::setFile(const QString &fileName, const QString &meta)
     m_titleLabel->setText(metrics.elidedText(fileName, Qt::ElideMiddle, 236));
     m_titleLabel->setToolTip(fileName);
     const QFontMetrics metaMetrics(m_metaLabel->font());
-    m_metaLabel->setText(metaMetrics.elidedText(meta, Qt::ElideRight, 214));
+    m_metaLabel->setText(metaMetrics.elidedText(meta, Qt::ElideRight, 330));
     m_metaLabel->setToolTip(meta);
 }
 
@@ -448,7 +441,7 @@ void CuqHud::setZoom(qreal factor)
         return;
     m_zoomFactor = factor;
     if (qAbs(factor - 1.0) < 0.012)
-        m_zoomLabel->setText(tr("fit"));
+        m_zoomLabel->setText(QStringLiteral("适应"));
     else
         m_zoomLabel->setText(QString::number(qRound(factor * 100.0)) + QStringLiteral("%"));
 }
@@ -457,7 +450,7 @@ void CuqHud::setSlideshowActive(bool active)
 {
     m_slideshowButton->setChecked(active);
     m_slideshowButton->setGlyph(active ? CuqTheme::Glyph::Pause : CuqTheme::Glyph::Play);
-    const QString tip = active ? tr("Stop slideshow  (Space)") : tr("Start slideshow  (Space)");
+    const QString tip = active ? QStringLiteral("停止幻灯片 (空格)") : QStringLiteral("开始幻灯片 (空格)");
     m_slideshowButton->setToolTip(tip);
     m_slideshowButton->setAccessibleName(tip);
 }
@@ -547,11 +540,11 @@ void CuqHome::paintEvent(QPaintEvent *event)
         painter.fillRect(QRectF(0, 0, DesignWidth, DesignHeight), QColor(0, 0, 0, 238));
         painter.setPen(QPen(CuqTheme::accent(), 1.5, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(QRectF(22, 22, DesignWidth - 44, DesignHeight - 44), 10, 10);
-        drawCenteredText(painter, QRectF(0, 310, DesignWidth, 40), CuqTheme::cleanFont(22, true),
-                         tr("drop to open."), CuqTheme::ink());
-        drawCenteredText(painter, QRectF(0, 357, DesignWidth, 24), CuqTheme::cleanFont(12),
-                         tr("release to view this image."), CuqTheme::muted());
+        painter.drawRect(QRectF(22, 22, DesignWidth - 44, DesignHeight - 44));
+        drawCenteredText(painter, QRectF(0, 308, DesignWidth, 40), CuqTheme::pixelUiFont(22, true),
+                         QStringLiteral("松开以打开图片。"), CuqTheme::ink());
+        drawCenteredText(painter, QRectF(0, 356, DesignWidth, 26), CuqTheme::pixelUiFont(13),
+                         QStringLiteral("将图片放到这里，立即查看。"), CuqTheme::muted());
         return;
     }
 
@@ -568,16 +561,16 @@ void CuqHome::paintEvent(QPaintEvent *event)
     constexpr Qt::Alignment Right = Qt::AlignRight | Qt::AlignVCenter;
 
     // Micro labels sit at the edges and stay quiet. The centre is reserved for the mark.
-    label(QRectF(40, 24, 180, 16), CuqTheme::pixelFont(8), QStringLiteral("CUQ / 1.0"),
+    label(QRectF(40, 24, 180, 16), CuqTheme::pixelFont(8), QStringLiteral("Cuq / 1.0"),
           CuqTheme::faint(), Left);
-    label(QRectF(920, 24, 220, 16), CuqTheme::pixelFont(8), QStringLiteral("LOCAL / OFFLINE"),
+    label(QRectF(920, 24, 220, 16), CuqTheme::pixelUiFont(10), QStringLiteral("本地 / 离线"),
           CuqTheme::faint(), Right);
     if (m_canClose) {
         const QRectF closeRect(1128, 12, 30, 28);
         if (m_hover == 5) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(QColor(0x18, 0x18, 0x18));
-            painter.drawRoundedRect(closeRect, 4, 4);
+            painter.drawRect(closeRect);
         }
         CuqTheme::drawGlyph(painter, closeRect, CuqTheme::Glyph::Close,
                            m_hover == 5 ? CuqTheme::ink() : CuqTheme::muted());
@@ -599,26 +592,26 @@ void CuqHome::paintEvent(QPaintEvent *event)
     painter.drawText(QPointF(brandStart, brandBaseline), brandWord);
     painter.drawText(QPointF(brandStart + brandWidth, brandBaseline), brandDot);
 
-    drawCenteredText(painter, QRectF(0, 155, DesignWidth, 26), CuqTheme::cleanFont(15),
-                     tr("the image is the interface."), QColor(0x9b, 0x9b, 0x9b));
+    drawCenteredText(painter, QRectF(0, 154, DesignWidth, 28), CuqTheme::pixelUiFont(15),
+                     QStringLiteral("图像即界面。"), QColor(0xa0, 0xa0, 0xa0));
 
     // Three small outlined tabs, as on the Cue landing page.
-    const QFont chipFont = CuqTheme::cleanFont(11);
+    const QFont chipFont = CuqTheme::pixelUiFont(11);
     const QFontMetricsF chipMetrics(chipFont);
-    const QStringList chips = { tr("free"), tr("open source"), tr("windows") };
+    const QStringList chips = { QStringLiteral("免费"), QStringLiteral("开源"), QStringLiteral("Windows") };
     const qreal chipGap = 8.0;
     const qreal chipHeight = 26.0;
     qreal chipsWidth = 0.0;
     for (const QString &chip : chips)
-        chipsWidth += qMax<qreal>(54.0, chipMetrics.horizontalAdvance(chip) + 26.0);
+        chipsWidth += qMax<qreal>(56.0, chipMetrics.horizontalAdvance(chip) + 26.0);
     chipsWidth += chipGap * (chips.size() - 1);
     qreal chipX = (DesignWidth - chipsWidth) / 2.0;
     for (const QString &chip : chips) {
-        const qreal chipWidth = qMax<qreal>(54.0, chipMetrics.horizontalAdvance(chip) + 26.0);
+        const qreal chipWidth = qMax<qreal>(56.0, chipMetrics.horizontalAdvance(chip) + 26.0);
         const QRectF chipRect(chipX, 195, chipWidth, chipHeight);
         painter.setPen(QPen(QColor(0x2e, 0x2e, 0x2e), 1));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(chipRect.adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+        painter.drawRect(chipRect.adjusted(0.5, 0.5, -0.5, -0.5));
         drawCenteredText(painter, chipRect, chipFont, chip, QColor(0xb8, 0xb8, 0xb8));
         chipX += chipWidth + chipGap;
     }
@@ -633,58 +626,58 @@ void CuqHome::paintEvent(QPaintEvent *event)
     else
         painter.setBrush(QColor(0xf0, 0xf0, 0xf0));
     painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(openRect, 5, 5);
+    painter.drawRect(openRect);
     drawCenteredText(painter, QRectF(openRect.left(), openRect.top(), openRect.width() - 36,
                                      openRect.height()),
-                     CuqTheme::cleanFont(13, true), tr("open image"), QColor(0x08, 0x08, 0x08));
+                     CuqTheme::pixelUiFont(14, true), QStringLiteral("打开图片"), QColor(0x08, 0x08, 0x08));
     drawCenteredText(painter, QRectF(openRect.right() - 64, openRect.top(), 54, openRect.height()),
-                     CuqTheme::cleanFont(10), QStringLiteral("Ctrl O"), QColor(0x45, 0x45, 0x45));
+                     CuqTheme::pixelFont(9), QStringLiteral("Ctrl O"), QColor(0x48, 0x48, 0x48));
     record(1, openRect);
 
     if (m_pressed == 2)
-        painter.setBrush(QColor(0x1c, 0x1c, 0x1c));
+        painter.setBrush(QColor(0xbdbdbd));
     else if (m_hover == 2)
-        painter.setBrush(QColor(0x13, 0x13, 0x13));
+        painter.setBrush(QColor(0xf2, 0xf2, 0xf2));
     else
         painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(m_hover == 2 ? QColor(0xf0, 0xf0, 0xf0) : QColor(0x33, 0x33, 0x33), 1));
-    painter.drawRoundedRect(settingsRect.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
-    drawCenteredText(painter, settingsRect, CuqTheme::cleanFont(13), tr("settings"),
-                     m_hover == 2 ? QColor(0xff, 0xff, 0xff) : QColor(0xcf, 0xcf, 0xcf));
+    painter.setPen(QPen(m_hover == 2 ? QColor(0xf2, 0xf2, 0xf2) : QColor(0x3b, 0x3b, 0x3b), 1));
+    painter.drawRect(settingsRect.adjusted(0.5, 0.5, -0.5, -0.5));
+    drawCenteredText(painter, settingsRect, CuqTheme::pixelUiFont(14), QStringLiteral("设置"),
+                     m_hover == 2 ? QColor(0x05, 0x05, 0x05) : QColor(0xe8, 0xe8, 0xe8));
     record(2, settingsRect);
 
-    drawCenteredText(painter, QRectF(0, 305, DesignWidth, 22), CuqTheme::cleanFont(11),
-                     tr("or drop a file anywhere"), QColor(0x66, 0x66, 0x66));
+    drawCenteredText(painter, QRectF(0, 304, DesignWidth, 24), CuqTheme::pixelUiFont(11),
+                     QStringLiteral("或将图片拖放到任意位置"), QColor(0x72, 0x72, 0x72));
 
     painter.setPen(CuqTheme::hairline());
     painter.drawLine(QPointF(280, 351), QPointF(900, 351));
 
-    label(QRectF(280, 366, 160, 20), CuqTheme::cleanFont(11, true), tr("recent"),
-          QColor(0xdd, 0xdd, 0xdd), Left);
-    label(QRectF(720, 366, 180, 20), CuqTheme::cleanFont(10), tr("local history"),
-          QColor(0x63, 0x63, 0x63), Right);
+    label(QRectF(280, 364, 200, 24), CuqTheme::pixelUiFont(12, true), QStringLiteral("最近打开"),
+          QColor(0xe8, 0xe8, 0xe8), Left);
+    label(QRectF(680, 364, 220, 24), CuqTheme::pixelUiFont(11), QStringLiteral("本地记录"),
+          QColor(0x72, 0x72, 0x72), Right);
 
     if (m_recentPaths.isEmpty()) {
         const QRectF emptyRect(280, 398, 620, 112);
-        painter.setPen(QPen(QColor(0x25, 0x25, 0x25), 1, Qt::DashLine));
+        painter.setPen(QPen(QColor(0x2d, 0x2d, 0x2d), 1, Qt::DashLine));
         painter.setBrush(QColor(0x03, 0x03, 0x03));
-        painter.drawRoundedRect(emptyRect, 6, 6);
-        drawCenteredText(painter, QRectF(280, 427, 620, 28), CuqTheme::cleanFont(15),
-                         tr("nothing here yet."), QColor(0xc8, 0xc8, 0xc8));
-        drawCenteredText(painter, QRectF(280, 462, 620, 20), CuqTheme::cleanFont(11),
-                         tr("open an image and it will show up here next time."),
-                         QColor(0x66, 0x66, 0x66));
+        painter.drawRect(emptyRect.adjusted(0.5, 0.5, -0.5, -0.5));
+        drawCenteredText(painter, QRectF(280, 425, 620, 28), CuqTheme::pixelUiFont(14),
+                         QStringLiteral("这里还没有内容。"), QColor(0xd0, 0xd0, 0xd0));
+        drawCenteredText(painter, QRectF(280, 461, 620, 24), CuqTheme::pixelUiFont(11),
+                         QStringLiteral("打开一张图片，下次它会出现在这里。"),
+                         QColor(0x75, 0x75, 0x75));
     } else {
-        const QFont fileNameFont = CuqTheme::cleanFont(13, true);
-        const QFont pathFont = CuqTheme::cleanFont(10);
-        const QFont indexFont = CuqTheme::cleanFont(10);
+        const QFont fileNameFont = CuqTheme::pixelUiFont(12, true);
+        const QFont pathFont = CuqTheme::pixelUiFont(10);
+        const QFont indexFont = CuqTheme::pixelFont(10);
         for (int i = 0; i < m_recentPaths.size(); ++i) {
             const QRectF rowRect(280, 398 + i * 48, 620, 42);
             const int id = 100 + i;
             const bool hot = (m_hover == id);
             painter.setPen(QPen(hot ? QColor(0x3c, 0x3c, 0x3c) : QColor(0x1f, 0x1f, 0x1f), 1));
             painter.setBrush(hot ? QColor(0x12, 0x12, 0x12) : QColor(0x06, 0x06, 0x06));
-            painter.drawRoundedRect(rowRect.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+            painter.drawRect(rowRect.adjusted(0.5, 0.5, -0.5, -0.5));
 
             const QString path = m_recentPaths.at(i);
             const QFileInfo info(path);
@@ -707,7 +700,7 @@ void CuqHome::paintEvent(QPaintEvent *event)
 
             drawCenteredText(painter, QRectF(rowRect.right() - 34, rowRect.top(), 24,
                                              rowRect.height()),
-                             CuqTheme::cleanFont(12), QStringLiteral(">"),
+                             CuqTheme::pixelFont(12), QStringLiteral(">"),
                              hot ? QColor(0xff, 0xff, 0xff) : QColor(0x5c, 0x5c, 0x5c));
             record(id, rowRect);
         }
@@ -716,17 +709,17 @@ void CuqHome::paintEvent(QPaintEvent *event)
     painter.setPen(CuqTheme::hairline());
     painter.drawLine(QPointF(280, 630), QPointF(900, 630));
 
-    drawCenteredText(painter, QRectF(180, 642, 820, 20), CuqTheme::cleanFont(11),
-                     tr("left / right  browse      scroll  zoom      Ctrl O  open"),
-                     QColor(0x72, 0x72, 0x72));
+    drawCenteredText(painter, QRectF(180, 640, 820, 24), CuqTheme::pixelUiFont(11),
+                     QStringLiteral("← / → 切换图片    滚轮 缩放    Ctrl O 打开"),
+                     QColor(0x7a, 0x7a, 0x7a));
 
-    label(QRectF(280, 685, 360, 18), CuqTheme::cleanFont(10),
-          tr("an unofficial qView derivative"), QColor(0x55, 0x55, 0x55), Left);
+    label(QRectF(280, 683, 380, 22), CuqTheme::pixelUiFont(11),
+          QStringLiteral("非官方 qView 衍生版"), QColor(0x62, 0x62, 0x62), Left);
 
-    const QFont linkFont = CuqTheme::cleanFont(11);
+    const QFont linkFont = CuqTheme::pixelUiFont(12);
     const QFontMetricsF linkMetrics(linkFont);
-    const QString aboutText = tr("about");
-    const QString sourceText = tr("source");
+    const QString aboutText = QStringLiteral("关于");
+    const QString sourceText = QStringLiteral("源代码");
     const qreal aboutWidth = linkMetrics.horizontalAdvance(aboutText);
     const qreal sourceWidth = linkMetrics.horizontalAdvance(sourceText);
     const qreal linkY = 682.0;

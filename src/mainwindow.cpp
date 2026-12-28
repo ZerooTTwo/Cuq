@@ -315,21 +315,21 @@ void MainWindow::refreshCuqHud()
     const auto &details = getCurrentFileDetails();
     QString meta;
     if (details.errorData.hasError) {
-        meta = tr("could not open");
+        meta = QStringLiteral("无法打开");
     } else if (details.isMovieLoaded) {
-        meta = QStringLiteral("%1 x %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
+        meta = QStringLiteral("%1 × %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
         const int frames = graphicsView->getLoadedMovie().frameCount();
         if (frames > 0)
-            meta += QStringLiteral("  /  %1 frames").arg(frames);
+            meta += QStringLiteral("  /  %1 帧").arg(frames);
     } else if (details.isPixmapLoaded) {
-        meta = QStringLiteral("%1 x %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
+        meta = QStringLiteral("%1 × %2").arg(details.baseImageSize.width()).arg(details.baseImageSize.height());
         meta += QStringLiteral("  /  %1").arg(cuqFormatBytes(details.fileInfo.size()));
     } else if (details.isLoadRequested) {
-        meta = tr("loading...");
+        meta = QStringLiteral("加载中…");
     }
 
     if (!details.folderFileInfoList.isEmpty() && details.loadedIndexInFolder >= 0) {
-        meta += QStringLiteral("  /  %1 of %2")
+        meta += QStringLiteral("  /  第 %1 / %2 张")
                         .arg(details.loadedIndexInFolder + 1)
                         .arg(details.folderFileInfoList.size());
     }
@@ -348,7 +348,7 @@ void MainWindow::refreshCuqChrome()
     cuqTitleBar->setMaximized(windowState().testFlag(Qt::WindowMaximized));
 
     if (cuqHomeActive) {
-        cuqTitleBar->setSubtitle(tr("image viewer"));
+        cuqTitleBar->setSubtitle(QStringLiteral("图像查看器"));
         cuqHudTimer->stop();
         cuqHud->hide();
         cuqHome->show();

@@ -14,6 +14,8 @@ namespace Ui {
 class QVOptionsDialog;
 }
 class CuqTitleBar;
+class QLabel;
+class QPushButton;
 
 class QVOptionsDialog : public QDialog
 {
@@ -69,9 +71,13 @@ private slots:
 
 private:
     void setupCuqPresentation();
+    void refreshAssociationUi();
 
     Ui::QVOptionsDialog *ui;
     CuqTitleBar *m_titleBar = nullptr;
+    QLabel *m_assocStatus = nullptr;
+    QLabel *m_assocFormats = nullptr;
+    QPushButton *m_assocUnregister = nullptr;
 
     QHash<QString, QVariant> transientSettings;
 
