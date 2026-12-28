@@ -29,6 +29,9 @@ QVOptionsDialog::QVOptionsDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
     QString ctrlString = QKeySequence(Qt::ControlModifier).toString().remove('+');
     ui->ctrlDragCheckbox->setText(ui->ctrlDragCheckbox->text().arg(ctrlString));
     ui->ctrlDragCheckbox->setToolTip(ui->ctrlDragCheckbox->toolTip().arg(ctrlString));
+    // The bundled upstream translation does not cover this newer qView option.
+    ui->ctrlDragCheckbox->setText(QStringLiteral("按住 Ctrl 拖动窗口"));
+    ui->ctrlDragCheckbox->setToolTip(QStringLiteral("按住 Ctrl 并拖动图像，即可移动整个窗口"));
 
     languageRestartMessageShown = false;
 

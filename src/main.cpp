@@ -16,6 +16,8 @@
 #include <QThreadPool>
 #include <QTimer>
 
+#include <cstdio>
+
 int main(int argc, char *argv[])
 {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -53,10 +55,20 @@ int main(int argc, char *argv[])
     parser.process(app);
 #endif
 
-    if (parser.isSet(registerAssociation))
-        return CuqFileAssociation::registerCuq(nullptr) ? 0 : 1;
-    if (parser.isSet(unregisterAssociation))
-        return CuqFileAssociation::unregisterCuq(nullptr) ? 0 : 1;
+    if (parser.isSet(registerAssociation) || parser.isSet(unregisterAssociation)) {
+        const bool registering = parser.isSet(registerAssociation);
+        QString error;
+        const bool ok = registering ? CuqFileAssociation::registerCuq(&error)
+                                    : CuqFileAssociation::unregisterCuq(&error);
+        if (!ok) {
+            const QByteArray message = QStringLiteral("Cuq: %1\n")
+                    .arg(error.isEmpty() ? QStringLiteral("图片打开方式登记失败。") : error)
+                    .toLocal8Bit();
+            std::fwrite(message.constData(), 1, size_t(message.size()), stderr);
+            std::fflush(stderr);
+        }
+        return ok ? 0 : 1;
+    }
 
     // Windows opens an image by starting a second Cuq.exe with the file as argv[1]. Route
     // that request into the window that is already running instead of stacking viewers.
