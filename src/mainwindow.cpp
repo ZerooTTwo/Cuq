@@ -297,7 +297,7 @@ void MainWindow::layoutCuqOverlays()
     const int wantedInset = fullscreen ? 0 : CuqTheme::TitleBarHeight;
     if (cuqViewportInset != wantedInset) {
         cuqViewportInset = wantedInset;
-        graphicsView->setViewportMargins(0, wantedInset, 0, 0);
+        graphicsView->setTopInset(wantedInset);
         QTimer::singleShot(0, graphicsView, [this]() {
             if (!graphicsView)
                 return;
@@ -358,7 +358,7 @@ void MainWindow::refreshCuqChrome()
         cuqTitleBar->setSubtitle(getCurrentFileDetails().fileInfo.fileName());
         refreshCuqHud();
         cuqHome->hide();
-        if (getCurrentFileDetails().fileInfo.isEmpty()) {
+        if (getCurrentFileDetails().fileInfo.filePath().isEmpty()) {
             cuqHud->hide();
             cuqHudTimer->stop();
         } else {

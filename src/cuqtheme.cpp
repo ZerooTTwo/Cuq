@@ -427,7 +427,7 @@ QProgressBar::chunk {
     background-color: #ffb066;
     border-radius: 1px;
 }
-QSS);
+)QSS");
 }
 }
 

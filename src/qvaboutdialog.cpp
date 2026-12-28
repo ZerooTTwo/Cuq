@@ -53,12 +53,12 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     layout->addSpacing(20);
 
     auto *headline = makeLabel(tr("a quiet place for every frame."), CuqTheme::cleanFont(24, true),
-                               CuqTheme::ink, this);
+                               CuqTheme::ink(), this);
     layout->addWidget(headline);
     layout->addSpacing(14);
 
     auto *version = makeLabel(tr("Cuq 1.0  /  the pixel-styled qView derivative"), CuqTheme::readableFont(11),
-                              CuqTheme::muted, this);
+                              CuqTheme::muted(), this);
     layout->addWidget(version);
     layout->addSpacing(10);
 
@@ -66,7 +66,7 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
             tr("Fast, local image viewing with fit, zoom, rotation, animated frames, "
                "slideshows and a clean fullscreen viewing mode. Built on the open-source "
                "qView engine by jurplel and contributors."),
-            CuqTheme::cleanFont(12), CuqTheme::ink, this);
+            CuqTheme::cleanFont(12), CuqTheme::ink(), this);
     description->setStyleSheet(QStringLiteral("background: transparent; color: #d6d1c7;"));
     layout->addWidget(description);
     layout->addSpacing(22);
@@ -79,14 +79,14 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
                "&nbsp;&nbsp; · &nbsp;&nbsp;"
                "<a style='color:#ffb066; text-decoration:none;' href='https://github.com/jurplel/qView'>upstream qView</a>")
                     .arg(QT_VERSION_STR, QSysInfo::buildCpuArchitecture()),
-            CuqTheme::pixelFont(10), CuqTheme::muted, this);
+            CuqTheme::pixelFont(10), CuqTheme::muted(), this);
     credits->setTextFormat(Qt::RichText);
     credits->setTextInteractionFlags(Qt::TextBrowserInteraction);
     credits->setOpenExternalLinks(true);
     layout->addWidget(credits);
     layout->addSpacing(8);
 
-    statusLabel = makeLabel(QString(), CuqTheme::pixelFont(10), CuqTheme::faint, this);
+    statusLabel = makeLabel(QString(), CuqTheme::pixelFont(10), CuqTheme::faint(), this);
     layout->addWidget(statusLabel);
     layout->addStretch(1);
 
@@ -133,13 +133,13 @@ void QVAboutDialog::paintEvent(QPaintEvent *event)
     const int baseline = 124;
     const QFontMetricsF metrics(font);
     const qreal widthCuq = metrics.horizontalAdvance(QStringLiteral("cuq"));
-    painter.setPen(CuqTheme::ink);
+    painter.setPen(CuqTheme::ink());
     painter.drawText(QPointF(44, baseline), QStringLiteral("cuq"));
-    painter.setPen(CuqTheme::accent);
+    painter.setPen(CuqTheme::accent());
     painter.drawText(QPointF(44 + widthCuq, baseline), QStringLiteral("."));
 
     painter.setFont(CuqTheme::pixelFont(9));
-    painter.setPen(CuqTheme::faint);
+    painter.setPen(CuqTheme::faint());
     painter.drawText(QPointF(width() - 142, 48), QStringLiteral("LOCAL / OFFLINE"));
     painter.drawLine(48, 168, width() - 48, 168);
 }

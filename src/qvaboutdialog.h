@@ -22,6 +22,9 @@ public:
 private:
     double latestVersionNum;
     QLabel *statusLabel = nullptr;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
 };
 
 #endif // QVABOUTDIALOG_H

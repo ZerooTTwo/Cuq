@@ -754,8 +754,10 @@ void ActionManager::initializeActionLibrary()
     actionLibrary.insert("toggletitlebar", toggleTitlebarAction);
 
     auto *fullScreenAction =
-            new QAction(QIcon::fromTheme("view-fullscreen"), tr("Enter F&ull Screen"));
+    new QAction(QIcon::fromTheme("view-fullscreen"), tr("Enter F&ull Screen"));
     fullScreenAction->setMenuRole(QAction::NoRole);
+    fullScreenAction->setShortcuts({ QKeySequence(Qt::Key_F11),
+                                     QKeySequence(Qt::ALT | Qt::Key_Return) });
     fullScreenAction->setData({ "windowdisable" });
     actionLibrary.insert("fullscreen", fullScreenAction);
 

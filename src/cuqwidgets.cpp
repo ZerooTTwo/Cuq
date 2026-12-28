@@ -655,7 +655,7 @@ void CuqHome::paintEvent(QPaintEvent *event)
     QFont keysFont = CuqTheme::readableFont(12);
     keysFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.25);
     drawCenteredText(painter, QRectF(160, 656, 860, 22), keysFont,
-                     tr("left / right  browse     + / -  zoom     ctrl+o  open"),
+                     tr("left / right  browse     scroll  zoom     ctrl+o  open"),
                      QColor(0x91, 0x8b, 0x81));
 
     drawCenteredText(painter, QRectF(220, 691, 430, 18), CuqTheme::readableFont(11),

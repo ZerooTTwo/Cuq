@@ -27,7 +27,7 @@ QVWelcomeDialog::QVWelcomeDialog(QWidget *parent) : QDialog(parent), ui(new Ui::
             "<li>Scroll to zoom, then drag to pan around the frame.</li>"
             "<li>Use the arrow keys to move through a folder.</li>"
             "<li>Right click for the full menu and every shortcut.</li>"
-            "<li>Press F for a quiet fullscreen view.</li>"
+            "<li>Press F11 for a quiet fullscreen view, and Esc to return.</li>"
             "</ul>"));
     ui->updateCheckBox->setText(tr("Tell me when a new release is available"));
 

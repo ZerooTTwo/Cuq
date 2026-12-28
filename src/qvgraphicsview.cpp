@@ -76,6 +76,11 @@ void QVGraphicsView::resizeEvent(QResizeEvent *event)
         centerOn(loadedPixmapItem);
 }
 
+void QVGraphicsView::setTopInset(int top)
+{
+    setViewportMargins(0, top, 0, 0);
+}
+
 void QVGraphicsView::dropEvent(QDropEvent *event)
 {
     QGraphicsView::dropEvent(event);
