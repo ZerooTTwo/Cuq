@@ -116,6 +116,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent), ui(new Ui::MainWi
     contextMenu->addMenu(actionManager.buildHelpMenu(true, contextMenu));
 
     connect(contextMenu, &QMenu::triggered, this, [this](QAction *triggeredAction) {
+        if (triggeredAction == cuqHudToggleAction)
+            return;
         ActionManager::actionTriggered(triggeredAction, this);
     });
 
