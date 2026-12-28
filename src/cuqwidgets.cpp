@@ -698,6 +698,7 @@ void CuqHome::paintEvent(QPaintEvent *event)
           m_hover == 4 ? QColor(0xff, 0xff, 0xff) : QColor(0x8a, 0x8a, 0x8a), Left);
     record(3, QRectF(aboutX, linkY - 4, aboutWidth + 12, 30));
     record(4, QRectF(sourceX, linkY - 4, sourceWidth + 12, 30));
+}
 
 void CuqHome::mouseMoveEvent(QMouseEvent *event)
 {

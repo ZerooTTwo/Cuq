@@ -297,6 +297,7 @@ QProgressBar::chunk {
     return qss.replace(QStringLiteral("__CUQ_PIXEL_UI__"), g_pixelUiFamily);
 }
 }
+}
 
 namespace CuqTheme
 {
