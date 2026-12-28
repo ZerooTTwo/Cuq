@@ -129,7 +129,12 @@ void ActionManager::untrackClonedActions(const QList<QAction *> &actions)
             if (key.length() != 0)
                 menuCloneLibrary.remove(key, menu);
         } else {
-            QString key = action->data().toStringList().first();
+            const QStringList data = action->data().toStringList();
+            // Cuq adds its own HUD visibility action to the native context menu without
+            // qView action metadata; it is not part of the clone library.
+            if (data.isEmpty())
+                continue;
+            QString key = data.first();
             actionCloneLibrary.remove(key, action);
         }
     }
@@ -486,7 +491,10 @@ QMenu *ActionManager::buildOpenWithMenu(QWidget *parent)
 
 void ActionManager::actionTriggered(QAction *triggeredAction)
 {
-    auto key = triggeredAction->data().toStringList().first();
+    const QStringList data = triggeredAction->data().toStringList();
+    if (data.isEmpty())
+        return;
+    auto key = data.first();
 
     // For some actions, do not look for a relevant window
     QStringList windowlessActions = { "newwindow", "quit", "clearrecents", "open" };
@@ -513,7 +521,10 @@ void ActionManager::actionTriggered(QAction *triggeredAction)
 void ActionManager::actionTriggered(QAction *triggeredAction, MainWindow *relevantWindow)
 {
     // Conditions that will work with a nullptr window passed
-    auto key = triggeredAction->data().toStringList().first();
+    const QStringList data = triggeredAction->data().toStringList();
+    if (data.isEmpty())
+        return;
+    auto key = data.first();
 
     if (key == "quit") {
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
