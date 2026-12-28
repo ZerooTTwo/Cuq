@@ -74,8 +74,8 @@ Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩�
 - 建议解压到可写目录；不要把单独一个 `Cuq.exe` 从便携目录里拷走。
 
 ```powershell
-# 从 Actions 下载的 artifact zip 解开后
-Unpack-Cuq-windows-x64\bin\Cuq.exe "D:\Pictures\some-image.png"
+# 从 Actions 下载 artifact 并解压后（Cuq.exe 与 Qt 运行库在同一目录）
+.\Cuq.exe "D:\Pictures\some-image.png"
 ```
 
 命令行可传入首个文件路径，与 qView 行为一致。右键菜单包含 qView 的全部动作；在文件上右键资源管理器也可用 "Open with" 或直接拖放。

@@ -339,7 +339,7 @@ CuqHud::CuqHud(QWidget *parent)
     addDivider();
     auto *zoomOut = addButton(CuqTheme::Glyph::ZoomOut, tr("Zoom out  (-)"));
     auto *zoomIn = addButton(CuqTheme::Glyph::ZoomIn, tr("Zoom in  (+)"));
-    auto *fit = addButton(CuqTheme::Glyph::Fit, tr("Fit to window  (F)"));
+    auto *fit = addButton(CuqTheme::Glyph::Fit, tr("Fit to window  (Ctrl+0)"));
     addDivider();
     auto *rotate = addButton(CuqTheme::Glyph::Rotate, tr("Rotate right  (R)"));
     controlRow->addStretch(1);
