@@ -33,6 +33,10 @@ Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩�
 
 <p align="center"><img src="docs/cuq-fullscreen.png" alt="Cuq 全屏查看：图像铺满画面，底部 HUD 随鼠标移动浮现" width="880"></p>
 
+普通窗口同样安静：停止操作 2.2 秒后底部工具栏自动隐藏，只留下图像；把鼠标移到底部、按 `H` 或使用右键菜单即可重新呼出。
+
+<p align="center"><img src="docs/cuq-viewer-clean.png" alt="Cuq 查看器：底部 HUD 自动隐藏后只保留中文像素标题栏和图像" width="880"></p>
+
 ## 改版前后对比
 
 本轮把上一版的细线矢量图标与英文界面，升级为 Cue 的真实字体与原始图标、中文界面和 Windows 图片关联。左侧是最初的纯黑矢量构建，右侧是采用 Cue 资源的当前构建；两版保留同一套 qView 图像操作逻辑。
