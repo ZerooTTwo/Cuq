@@ -70,7 +70,8 @@ bool writeValue(const QString &subKey, const wchar_t *valueName, DWORD type,
     if (result != ERROR_SUCCESS) {
         if (error)
             *error = registryError(L"无法打开注册表项", result)
-                    + QStringLiteral(" [%1]").arg(subKey);
+                    + QStringLiteral(" [%1 -> %2]")
+                            .arg(subKey, QString::fromStdWString(path));
         return false;
     }
     static constexpr BYTE emptyValue = 0;
