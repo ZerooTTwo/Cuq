@@ -1,13 +1,13 @@
 <div align="center">
 
-<h1>cuq<span style="color:#ffb066">.</span></h1>
+<h1>cuq<span style="color:#f2f2f2">.</span></h1>
 
 **the image is the interface.**
 
-一个把 [qView](https://github.com/jurplel/qView) 的图像引擎，重新做成 [Cue](https://github.com/tinypeep/cue) 式像素极简界面的 Windows 图片查看器。
+一个把 [qView](https://github.com/jurplel/qView) 的图像引擎，重新做成 [Cue](https://github.com/tinypeep/cue) 式纯黑极简界面的 Windows 图片查看器。
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-ffb066?style=flat-square)](LICENSE)
-[![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-E6E0D5?style=flat-square)](https://github.com/ZerooTTwo/Cuq/actions)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-f2f2f2?style=flat-square)](LICENSE)
+[![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-2b2b2b?style=flat-square)](https://github.com/ZerooTTwo/Cuq/actions)
 [![Build](https://img.shields.io/github/actions/workflow/status/ZerooTTwo/Cuq/windows.yml?branch=main&style=flat-square&label=build)](https://github.com/ZerooTTwo/Cuq/actions/workflows/windows.yml)
 
 <img src="docs/cuq-home.png" alt="Cuq 首页" width="880">
@@ -18,7 +18,7 @@
 
 ## 关于 Cuq
 
-Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩包。它在保留 qView 的图像解码、缩放、旋转、动画、文件浏览、配置和安全模型的基础上，重做了整个外层体验，让它更接近 Cue 的气质：**像素字、黑色画布、暖琥珀色点缀、克制的控件**。
+Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩包。它在保留 qView 的图像解码、缩放、旋转、动画、文件浏览、配置和安全模型的基础上，重做了整个外层体验，让它更接近 Cue 的气质：**纯黑画布、黑白灰的墨色层次、纤细的矢量图标、紧凑而克制的控件**。
 
 > "the image is the interface." 图像就是界面。  
 > 所以 Cuq 尽量把界面让给图片本身。
@@ -27,11 +27,33 @@ Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩�
 
 |  | |
 | --- | --- |
-| <img src="docs/cuq-home.png" width="420" alt="首页：像素品牌字、拖放区和最近打开"> | <img src="docs/cuq-viewer.png" width="420" alt="查看器：无边框标题栏、图像画布和底部浮动 HUD"> |
-| **首页** — 像素品牌字、暖色光晕、点阵底纹、拖放区、本地最近历史。 | **查看器** — 50px 吸顶自绘标题栏，图像居中，88px 圆角浮动 HUD。 |
-| **全屏** — 图像铺满画面，HUD 静默隐藏，移动鼠标或滚轮时浮现，2.2 秒无操作后自动隐藏。 | **设置与关于** — 统一深色 QSS，暖色焦点；全量字体随安装包离线分发。 |
+| <img src="docs/cuq-home.png" width="420" alt="首页：黑底白色 cuq. wordmark、紧凑操作按钮与最近打开卡片"> | <img src="docs/cuq-viewer.png" width="420" alt="查看器：无边框标题栏、图像画布和底部单行 HUD"> |
+| **首页** — 纯黑画布、102px 像素 wordmark、42px 紧凑按钮、拖放区与本地最近历史卡片。 | **查看器** — 42px 无边框标题栏，底部 56px 单行圆角 HUD，细线图标与小型缩放标记。 |
+| **全屏** — 图像铺满画面，HUD 静默隐藏，移动鼠标或滚轮时浮现，无操作后自动隐藏。 | **设置与关于** — 同一套黑白灰 QSS 与细线边框；小号字距、紧凑页脚与无衬线编辑式排版。 |
 
-<p align="center"><img src="docs/cuq-fullscreen.png" alt="Cuq 全屏查看：图像铺满画面，底部仅保留一条 HUD" width="880"></p>
+<p align="center"><img src="docs/cuq-fullscreen.png" alt="Cuq 全屏查看：图像铺满画面，HUD 静默隐藏" width="880"></p>
+
+## 改版前后对比
+
+第二轮 UI 重构把原先偏暖、偏大的像素装饰改成纯黑极简的 Cue 风格；四个页面使用同一组颜色、边框、字体层级和控件尺寸。左侧为上一版构建，右侧为本次构建。
+
+<p align="center"><img src="docs/compare-home.png" alt="首页改版前后对比" width="920"></p>
+
+**首页**：去掉棕色光晕与点阵底纹，改为真正的 `#000` 背景；wordmark 保留像素字体，但标签、说明、按钮和卡片全部改用无衬线正文与细线轮廓。`open image` 与 `settings` 缩到 42px 高，白色反相只留给主操作。
+
+<p align="center"><img src="docs/compare-viewer.png" alt="查看器改版前后对比" width="920"></p>
+
+**查看器**：标题栏从 50px 收到 42px，HUD 从 94px 收到 56px，并把文件名、规格、缩放、操作按钮排成一行。图标全部重绘为抗锯齿细线；状态只用白点、灰字和一条极细的中性色边框。
+
+<p align="center"><img src="docs/compare-settings.png" alt="设置页改版前后对比" width="920"></p>
+
+**设置**：保留 qView 的全部原始控件与保存/取消/应用逻辑，只替换外壳。侧栏改成 172px 的编辑式文字导航，右侧是低对比度卡片；底部按钮从大号像素块缩成 11px 正文、76px 最小宽度，主按钮为黑字白底。
+
+<p align="center"><img src="docs/compare-about.png" alt="关于页改版前后对比" width="920"></p>
+
+**关于**：从带光晕的纵向长页改成 720×520 的紧凑单页。左侧是 `cuq.` wordmark，右侧是细体标题与说明；三条能力说明放进 86px 高的小卡片，关闭按钮缩到 94×32。
+
+原始前后截图分别保存在 [`docs/before/`](docs/before/) 与 [`docs/after/`](docs/after/)。
 
 ## 核心功能
 
@@ -82,15 +104,18 @@ Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩�
 
 命令行可传入首个文件路径，与 qView 行为一致。右键菜单包含 qView 的全部动作；在文件上右键资源管理器也可用 "Open with" 或直接拖放。
 
-## 设计说明：我们如何参考 Cue
+## 设计说明：纯黑、克制、内容优先
 
 Cuq 不是 Cue 的源码分支，也没有复制 Cue 的程序代码。参考的是它的**视觉语言**：
 
-- **像素字与等宽节奏**：品牌字 `cuq.` 与按钮、快捷键提示采用 Cue Omni（OFL 许可）；正文分别使用 Cue Readable / Cue Clean（OFL 许可）。
-- **黑场与暖光**：背景 `#060606`、表面 `#0d0d0c`、琥珀强调 `#ffb066`，细线 `#2a2723`；很低的对比层次。
-- **让内容成为主角**：标题栏和 HUD 都是薄而安静的边缘控件；打开图片后首页让位，全屏时 HUD 让位。
-- **有手感的交互**：像素图标使用 9×9 点阵自绘，悬停与选中以暖色点亮；首页、HUD、重开均可键鼠操作。
-- **工程上的不同**：Cue 主打视频播放，Cuq 使用 qView 的静态图像与动画帧引擎；我们的 HUD 显示缩放、图像尺寸、帧数、索引以及常用工具，而不是视频时间轴。
+- **纯黑画布**：窗口、首页、设置、关于全部使用 `#000` 背景；卡片和 HUD 只在黑上抬一层（`#050505`、`#080808`、`rgba(8,8,8,232)`），不再使用渐变、光晕、点阵或暖色。
+- **黑白灰的层次**：主墨色 `#f2f2f2`、次墨色 `#8a8a8a`、弱化文字 `#5c5c5c`、发丝线 `#1f1f1f` / `#252525`；需要强调时用白色反相，而不是加一种强调色。
+- **两套字体各司其职**：Cue Omni 像素字只负责 `cuq.` wordmark、小号编号与少数 kicker；正文、按钮、说明、标签统一使用 Cue Clean（标题使用同一字体的 bold），并带系统字体回退以显示中文。不再把点阵字放大成整排按钮。
+- **紧凑且可点**：标题栏 42px、查看器 HUD 56px 高且图标按钮 30×28、首页主按钮 300×42、关于页关闭按钮 94×32；缩小的是视觉体量，不是可点击区域。底部 HUD 的点击热区仍覆盖整条工具栏。
+- **细线矢量图标**：最小化/最大化/关闭、缩放、适应、旋转、信息、播放/暂停、菜单、上一张/下一张都由 `cuqtheme.cpp` 中的抗锯齿细线重绘；悬停只做 `#171717` 的轻微抬亮，选中或主操作用白底黑字反相。
+- **窗口直接拖动**：无边框标题栏按下后记录全局坐标与窗口左上角偏移，移动事件直接调用 `window()->move()`，不再依赖各平台对 `startSystemMove()` 的支持差异；首页空白区域也可按住拖动。这是对“启动后窗口无法移动”的修复。
+- **让内容成为主角**：打开图片后首页让位；全屏时 HUD 静默隐藏，鼠标移动或滚轮时浮现；它仍然是查看器的边缘控件，而不是覆盖图片的大面板。
+- **工程上的不同**：Cue 主打视频播放，Cuq 使用 qView 的静态图像与动画帧引擎；HUD 显示缩放、图像尺寸、文件大小、帧索引以及常用工具，而不是视频时间轴。
 
 ## 从源码构建
 
@@ -114,7 +139,7 @@ Linux / macOS 仍沿用 qView 的 CMake 分支，但本仓库的视觉改造与 
 
 ### 字体与图标许可
 
-`resources/fonts/` 中随附 Cue Omni / Cue Readable / Cue Clean 字体及各自 OFL 许可文本；另有 Material Icons Outlined（Apache 2.0）供 qView 控件图标语义使用。应用图标 `resources/cuq.png` / `dist/win/Cuq.ico` 为本项目自绘的像素品牌标。
+`resources/fonts/` 中随附 Cue Omni / Cue Readable / Cue Clean 字体及各自 OFL 许可文本。Cuq 用 Cue Omni 绘制 wordmark 与小号编号，用 Cue Clean 排正文，Cue Readable 作为回退字族保留；另有 Material Icons Outlined（Apache 2.0）继续供 qView 的图标语义使用，而 Cuq 自绘的标题栏、HUD 与导航图标则是 `cuqtheme.cpp` 中的细线矢量。应用图标 `resources/cuq.png` / `dist/win/Cuq.ico` 为本项目自绘的像素品牌标。
 
 ## 与 qView 的关系
 
@@ -125,6 +150,6 @@ Cuq 基于 [jurplel/qView](https://github.com/jurplel/qView) 7.0 源码树（导
 ## 设计灵感
 
 - [qView](https://github.com/jurplel/qView) — 轻量、键盘友好的跨平台图像查看器，Cuq 的工程骨架。
-- [Cue](https://github.com/tinypeep/cue) — "the video is the interface"；Cuq 的像素排版、暖色黑场、标题栏/HUD/首页组织方式的灵感来源。
+- [Cue](https://github.com/tinypeep/cue) — "the video is the interface"；Cuq 的纯黑画布、克制的像素字、黑白灰层次、纤细图标与首页/HUD 组织方式均受其启发。
 
 **Cuq 是非官方社区项目，与 jurplel、tinypeep 均无隶属关系，也未获其背书。**
