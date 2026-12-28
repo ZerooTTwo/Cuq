@@ -5,6 +5,7 @@
 
 #include <QAbstractButton>
 #include <QList>
+#include <QPoint>
 #include <QPointF>
 #include <QRectF>
 #include <QStringList>
@@ -60,6 +61,8 @@ protected:
     void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
@@ -70,6 +73,8 @@ private:
     QString m_badge;
     QFont m_wordmarkFont;
     bool m_dialogMode;
+    bool m_windowDragging = false;
+    QPoint m_windowDragOffset;
 };
 
 class CuqHud : public QWidget
@@ -150,6 +155,8 @@ private:
     int m_pressed;
     bool m_canClose;
     bool m_dragActive;
+    bool m_windowDragging = false;
+    QPoint m_windowDragOffset;
 };
 
 #endif // CUQWIDGETS_H

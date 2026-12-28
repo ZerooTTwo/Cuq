@@ -118,12 +118,11 @@ void QVOptionsDialog::setupCuqPresentation()
     m_titleBar = new CuqTitleBar(this);
     m_titleBar->setDialogMode(true);
     m_titleBar->setSubtitle(tr("settings"));
-    m_titleBar->setBadge(QStringLiteral("CUQ / 1.0"));
     m_titleBar->setGeometry(0, 0, width(), CuqTheme::TitleBarHeight);
     m_titleBar->raise();
 
-    // Editorially framed pages: every category gets a quiet amber kicker, a clean
-    // display title and a pixel-style description above the original qView controls.
+    // Each category is a quiet, unboxed sheet: micro label, short title, one line of
+    // context, then the original qView controls at full function.
     struct PageCopy
     {
         const char *kicker;
@@ -131,10 +130,10 @@ void QVOptionsDialog::setupCuqPresentation()
         const char *description;
     };
     const QList<PageCopy> copy = {
-        { "01 / WINDOW", "shape the frame.", "window chrome, sizing and colour." },
-        { "02 / IMAGE", "see every detail.", "scaling, zoom, background and animation." },
-        { "03 / BEHAVIOUR", "make it yours.", "folders, slideshows and local history." },
-        { "04 / SHORTCUTS", "keys at your fingertips.", "double-click a binding to change it." }
+        { "01 / WINDOW", "window", "frame, size and background." },
+        { "02 / IMAGE", "image", "scaling, zoom, colour and motion." },
+        { "03 / BEHAVIOUR", "behaviour", "folders, slideshows and local history." },
+        { "04 / SHORTCUTS", "shortcuts", "double-click a binding to change it." }
     };
     for (int i = ui->stackedWidget->count() - 1; i >= 0; --i) {
         QWidget *page = ui->stackedWidget->widget(i);
@@ -143,28 +142,28 @@ void QVOptionsDialog::setupCuqPresentation()
         shell->setObjectName("cuqSettingsCard");
         shell->setAttribute(Qt::WA_StyledBackground, true);
         auto *shellLayout = new QVBoxLayout(shell);
-        shellLayout->setContentsMargins(28, 21, 24, 14);
+        shellLayout->setContentsMargins(24, 18, 22, 12);
         shellLayout->setSpacing(0);
 
         auto *kicker = new QLabel(tr(copy.value(i).kicker), shell);
         kicker->setObjectName("cuqPageKicker");
-        kicker->setFont(CuqTheme::pixelFont(10));
+        kicker->setFont(CuqTheme::pixelFont(8));
         shellLayout->addWidget(kicker);
-        shellLayout->addSpacing(8);
+        shellLayout->addSpacing(7);
 
         auto *title = new QLabel(tr(copy.value(i).title), shell);
         title->setObjectName("cuqPageTitle");
-        title->setFont(CuqTheme::cleanFont(24, true));
+        title->setFont(CuqTheme::cleanFont(18, true));
         title->setWordWrap(true);
         shellLayout->addWidget(title);
         shellLayout->addSpacing(5);
 
         auto *description = new QLabel(tr(copy.value(i).description), shell);
         description->setObjectName("cuqPageDescription");
-        description->setFont(CuqTheme::readableFont(12));
+        description->setFont(CuqTheme::cleanFont(11));
         description->setWordWrap(true);
         shellLayout->addWidget(description);
-        shellLayout->addSpacing(16);
+        shellLayout->addSpacing(13);
 
         page->setAutoFillBackground(false);
         page->setStyleSheet("background: transparent;");
@@ -196,42 +195,42 @@ void QVOptionsDialog::setupCuqPresentation()
     ui->horizontalLayout->removeWidget(ui->categoryList);
     auto *sidebar = new QWidget(ui->stackedWidget->parentWidget());
     sidebar->setObjectName("cuqSettingsSidebar");
-    sidebar->setFixedWidth(186);
+    sidebar->setFixedWidth(172);
     auto *sideLayout = new QVBoxLayout(sidebar);
-    sideLayout->setContentsMargins(2, 15, 0, 10);
+    sideLayout->setContentsMargins(2, 18, 0, 10);
     sideLayout->setSpacing(0);
-    auto *sideKicker = new QLabel(tr("CONFIGURE / CUQ 1.0"), sidebar);
+    auto *sideKicker = new QLabel(QStringLiteral("SETTINGS"), sidebar);
     sideKicker->setObjectName("cuqSideKicker");
-    sideKicker->setFont(CuqTheme::pixelFont(10));
+    sideKicker->setFont(CuqTheme::pixelFont(8));
     sideLayout->addWidget(sideKicker);
-    sideLayout->addSpacing(10);
-    auto *sideTitle = new QLabel(tr("settings."), sidebar);
+    sideLayout->addSpacing(8);
+    auto *sideTitle = new QLabel(QStringLiteral("cuq."), sidebar);
     sideTitle->setObjectName("cuqSideTitle");
-    sideTitle->setFont(CuqTheme::pixelFont(31));
+    sideTitle->setFont(CuqTheme::pixelFont(22));
     sideLayout->addWidget(sideTitle);
-    sideLayout->addSpacing(24);
+    sideLayout->addSpacing(22);
     ui->categoryList->setParent(sidebar);
-    ui->categoryList->setFixedWidth(186);
+    ui->categoryList->setFixedWidth(172);
     ui->categoryList->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     ui->categoryList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     sideLayout->addWidget(ui->categoryList);
     sideLayout->addStretch(1);
-    auto *localHead = new QLabel(tr("LOCAL FIRST"), sidebar);
+    auto *localHead = new QLabel(QStringLiteral("LOCAL / OFFLINE"), sidebar);
     localHead->setObjectName("cuqSideLocal");
-    localHead->setFont(CuqTheme::pixelFont(9));
+    localHead->setFont(CuqTheme::pixelFont(8));
     sideLayout->addWidget(localHead);
     sideLayout->addSpacing(7);
-    auto *localBody = new QLabel(tr("everything is stored\non this device."), sidebar);
+    auto *localBody = new QLabel(tr("stored on this device."), sidebar);
     localBody->setObjectName("cuqSideNote");
-    localBody->setFont(CuqTheme::readableFont(11));
+    localBody->setFont(CuqTheme::cleanFont(10));
     sideLayout->addWidget(localBody);
     ui->horizontalLayout->insertWidget(0, sidebar, 0);
     ui->horizontalLayout->setStretch(0, 0);
     ui->horizontalLayout->setStretch(1, 1);
-    ui->horizontalLayout->setSpacing(22);
+    ui->horizontalLayout->setSpacing(20);
 
-    ui->verticalLayout->setContentsMargins(30, CuqTheme::TitleBarHeight + 14, 30, 18);
-    ui->verticalLayout->setSpacing(14);
+    ui->verticalLayout->setContentsMargins(26, CuqTheme::TitleBarHeight + 12, 26, 16);
+    ui->verticalLayout->setSpacing(12);
     ui->buttonBox->setContentsMargins(0, 0, 0, 0);
 
     if (auto *button = ui->buttonBox->button(QDialogButtonBox::RestoreDefaults)) {
@@ -253,53 +252,53 @@ void QVOptionsDialog::setupCuqPresentation()
 
     setStyleSheet(QStringLiteral(R"QSS(
 QDialog#QVOptionsDialog {
-    background-color: #060606;
-    color: #d9d4cb;
+    background-color: #000000;
+    color: #d4d4d4;
 }
 QDialog#QVOptionsDialog QLabel {
     background: transparent;
-    color: #928c82;
+    color: #8d8d8d;
     font-family: 'Cue Readable';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageKicker {
-    color: #ffb066;
+    color: #858585;
     font-family: 'Cue Omni';
-    font-size: 10px;
+    font-size: 8px;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageTitle {
-    color: #f4f2ea;
+    color: #f2f2f2;
     font-family: 'Cue Clean';
-    font-size: 24px;
+    font-size: 18px;
     font-weight: 600;
 }
 QDialog#QVOptionsDialog QLabel#cuqPageDescription {
-    color: #79746b;
-    font-family: 'Cue Readable';
-    font-size: 12px;
+    color: #747474;
+    font-family: 'Cue Clean';
+    font-size: 11px;
 }
 QDialog#QVOptionsDialog QWidget#cuqSettingsCard {
-    background-color: #0c0c0b;
-    border: 1px solid #24211d;
-    border-radius: 10px;
+    background-color: #050505;
+    border: 1px solid #1e1e1e;
+    border-radius: 8px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideKicker {
-    color: #ffb066;
+    color: #777777;
     font-family: 'Cue Omni';
-    font-size: 10px;
+    font-size: 8px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideTitle {
-    color: #f4f2ea;
+    color: #f2f2f2;
     font-family: 'Cue Omni';
-    font-size: 31px;
+    font-size: 22px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideLocal {
-    color: #69645c;
+    color: #646464;
     font-family: 'Cue Omni';
     font-size: 9px;
 }
 QDialog#QVOptionsDialog QLabel#cuqSideNote {
-    color: #5f5a52;
+    color: #5a5a5a;
     font-family: 'Cue Readable';
     font-size: 11px;
 }
@@ -310,22 +309,22 @@ QDialog#QVOptionsDialog QListWidget#categoryList {
     padding: 0;
 }
 QDialog#QVOptionsDialog QListWidget#categoryList::item {
-    color: #8b857b;
+    color: #868686;
     background: transparent;
     border: none;
     border-left: 2px solid transparent;
     border-radius: 3px;
-    padding: 9px 9px;
-    margin-bottom: 4px;
+    padding: 7px 9px;
+    margin-bottom: 2px;
 }
 QDialog#QVOptionsDialog QListWidget#categoryList::item:hover {
-    color: #d9d4cb;
-    background-color: #11100e;
+    color: #d4d4d4;
+    background-color: #101010;
 }
 QDialog#QVOptionsDialog QListWidget#categoryList::item:selected {
-    color: #ffbd83;
-    background-color: #1a140e;
-    border-left: 2px solid #ffb066;
+    color: #f2f2f2;
+    background-color: #151515;
+    border-left: 2px solid #f2f2f2;
 }
 QDialog#QVOptionsDialog QComboBox,
 QDialog#QVOptionsDialog QSpinBox,
@@ -333,12 +332,12 @@ QDialog#QVOptionsDialog QDoubleSpinBox,
 QDialog#QVOptionsDialog QLineEdit {
     min-height: 20px;
     padding: 5px 9px;
-    color: #e4dfd6;
-    background-color: #11100f;
-    border: 1px solid #2c2823;
+    color: #dfdfdf;
+    background-color: #101010;
+    border: 1px solid #282828;
     border-radius: 4px;
-    selection-background-color: #5a4029;
-    selection-color: #fff5ea;
+    selection-background-color: #444444;
+    selection-color: #f2f2f2;
     font-family: 'Cue Readable';
     font-size: 12px;
 }
@@ -346,39 +345,39 @@ QDialog#QVOptionsDialog QComboBox:hover,
 QDialog#QVOptionsDialog QSpinBox:hover,
 QDialog#QVOptionsDialog QDoubleSpinBox:hover,
 QDialog#QVOptionsDialog QLineEdit:hover {
-    border-color: #443c33;
+    border-color: #3d3d3d;
 }
 QDialog#QVOptionsDialog QComboBox:focus,
 QDialog#QVOptionsDialog QSpinBox:focus,
 QDialog#QVOptionsDialog QDoubleSpinBox:focus,
 QDialog#QVOptionsDialog QLineEdit:focus {
-    border-color: #b77a46;
+    border-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QComboBox:disabled,
 QDialog#QVOptionsDialog QSpinBox:disabled,
 QDialog#QVOptionsDialog QDoubleSpinBox:disabled,
 QDialog#QVOptionsDialog QLineEdit:disabled {
-    color: #504c46;
-    background-color: #0b0b0a;
-    border-color: #1b1916;
+    color: #4c4c4c;
+    background-color: #0b0b0b;
+    border-color: #191919;
 }
 QDialog#QVOptionsDialog QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
     width: 26px;
-    border-left: 1px solid #26221e;
+    border-left: 1px solid #232323;
 }
 QDialog#QVOptionsDialog QComboBox QAbstractItemView {
-    color: #e4dfd6;
-    background-color: #11100f;
-    border: 1px solid #3a332b;
+    color: #dfdfdf;
+    background-color: #101010;
+    border: 1px solid #343434;
     outline: 0;
-    selection-background-color: #2a1c10;
-    selection-color: #ffbd83;
+    selection-background-color: #1e1e1e;
+    selection-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QCheckBox,
 QDialog#QVOptionsDialog QRadioButton {
-    color: #d8d3ca;
+    color: #d3d3d3;
     background: transparent;
     spacing: 8px;
     font-family: 'Cue Readable';
@@ -386,14 +385,14 @@ QDialog#QVOptionsDialog QRadioButton {
 }
 QDialog#QVOptionsDialog QCheckBox:disabled,
 QDialog#QVOptionsDialog QRadioButton:disabled {
-    color: #5a554e;
+    color: #565656;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator,
 QDialog#QVOptionsDialog QRadioButton::indicator {
     width: 14px;
     height: 14px;
-    background-color: #0d0c0b;
-    border: 1px solid #4b443b;
+    background-color: #0c0c0c;
+    border: 1px solid #454545;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator {
     border-radius: 2px;
@@ -403,44 +402,44 @@ QDialog#QVOptionsDialog QRadioButton::indicator {
 }
 QDialog#QVOptionsDialog QCheckBox::indicator:hover,
 QDialog#QVOptionsDialog QRadioButton::indicator:hover {
-    border-color: #a56e3e;
+    border-color: #767676;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator:checked,
 QDialog#QVOptionsDialog QRadioButton::indicator:checked {
-    background-color: #ffb066;
-    border-color: #ffb066;
+    background-color: #f2f2f2;
+    border-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QCheckBox::indicator:disabled,
 QDialog#QVOptionsDialog QRadioButton::indicator:disabled {
-    background-color: #0a0a09;
-    border-color: #25221e;
+    background-color: #0a0a0a;
+    border-color: #222222;
 }
 QDialog#QVOptionsDialog QPushButton {
     padding: 6px 12px;
-    color: #d8d2c8;
-    background-color: #11100e;
-    border: 1px solid #2f2a24;
+    color: #d3d3d3;
+    background-color: #101010;
+    border: 1px solid #2b2b2b;
     border-radius: 4px;
     font-family: 'Cue Readable';
     font-size: 12px;
 }
 QDialog#QVOptionsDialog QPushButton:hover {
-    color: #f4f2ea;
-    border-color: #594737;
-    background-color: #18130e;
+    color: #f2f2f2;
+    border-color: #4a4a4a;
+    background-color: #141414;
 }
 QDialog#QVOptionsDialog QPushButton:disabled {
-    color: #4d4943;
-    border-color: #1e1c19;
-    background-color: #0c0c0b;
+    color: #494949;
+    border-color: #1c1c1c;
+    background-color: #0c0c0c;
 }
 QDialog#QVOptionsDialog QTableWidget {
-    color: #d8d3ca;
-    background-color: #0e0d0c;
-    alternate-background-color: #100f0e;
-    border: 1px solid #26221e;
+    color: #d3d3d3;
+    background-color: #0d0d0d;
+    alternate-background-color: #0f0f0f;
+    border: 1px solid #232323;
     border-radius: 4px;
-    gridline-color: #1c1916;
+    gridline-color: #191919;
     outline: 0;
     font-family: 'Cue Readable';
     font-size: 12px;
@@ -449,14 +448,14 @@ QDialog#QVOptionsDialog QTableWidget::item {
     padding: 4px 8px;
 }
 QDialog#QVOptionsDialog QTableWidget::item:selected {
-    color: #ffd4ae;
-    background-color: #2a1c10;
+    color: #f2f2f2;
+    background-color: #1e1e1e;
 }
 QDialog#QVOptionsDialog QHeaderView::section {
-    color: #928c82;
-    background-color: #0b0b0a;
+    color: #8d8d8d;
+    background-color: #0b0b0b;
     border: none;
-    border-bottom: 1px solid #26221e;
+    border-bottom: 1px solid #232323;
     padding: 7px 8px;
     font-family: 'Cue Omni';
     font-size: 10px;
@@ -467,12 +466,12 @@ QDialog#QVOptionsDialog QScrollBar:vertical {
     margin: 0;
 }
 QDialog#QVOptionsDialog QScrollBar::handle:vertical {
-    background: #3a342d;
+    background: #353535;
     border-radius: 3px;
     min-height: 28px;
 }
 QDialog#QVOptionsDialog QScrollBar::handle:vertical:hover {
-    background: #6b5844;
+    background: #5b5b5b;
 }
 QDialog#QVOptionsDialog QScrollBar::add-line:vertical,
 QDialog#QVOptionsDialog QScrollBar::sub-line:vertical {
@@ -483,36 +482,36 @@ QDialog#QVOptionsDialog QScrollBar::sub-page:vertical {
     background: transparent;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton {
-    min-width: 94px;
-    padding: 9px 17px;
-    color: #c9c3b9;
-    background-color: #0f0e0d;
-    border: 1px solid #35302a;
+    min-width: 76px;
+    padding: 7px 14px;
+    color: #c4c4c4;
+    background-color: #0e0e0e;
+    border: 1px solid #313131;
     border-radius: 4px;
-    font-family: 'Cue Omni';
-    font-size: 12px;
+    font-family: 'Cue Clean';
+    font-size: 11px;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton:hover:enabled {
-    color: #ffd2aa;
-    border-color: #7e5939;
-    background-color: #1c140d;
+    color: #f2f2f2;
+    border-color: #5f5f5f;
+    background-color: #151515;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqReset {
     margin-left: 8px;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqApply:enabled {
-    color: #ffb066;
-    border-color: #9e693a;
-    background-color: #1b130d;
+    color: #f2f2f2;
+    border-color: #717171;
+    background-color: #141414;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqSave:enabled {
-    color: #17100b;
-    background-color: #ffb066;
-    border-color: #ffb066;
+    color: #050505;
+    background-color: #f2f2f2;
+    border-color: #f2f2f2;
 }
 QDialog#QVOptionsDialog QDialogButtonBox QPushButton#cuqSave:hover {
-    background-color: #ffc48d;
-    border-color: #ffc48d;
+    background-color: #f2f2f2;
+    border-color: #f2f2f2;
 }
 )QSS"));
 }
@@ -521,24 +520,9 @@ void QVOptionsDialog::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
     QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
     painter.fillRect(rect(), CuqTheme::background());
-
-    QRadialGradient bloom(QPointF(width() * 0.76, 80.0), width() * 0.74);
-    bloom.setColorAt(0.0, QColor(255, 176, 102, 24));
-    bloom.setColorAt(0.42, QColor(255, 176, 102, 8));
-    bloom.setColorAt(1.0, QColor(255, 176, 102, 0));
-    painter.fillRect(rect(), bloom);
-
-    painter.setPen(QColor(255, 255, 255, 12));
-    for (int y = 66; y < height(); y += 24) {
-        for (int x = 20; x < width(); x += 24)
-            painter.drawPoint(x, y);
-    }
-
-    painter.setPen(QPen(QColor("#292520"), 1));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+    painter.setPen(QColor(0x1c, 0x1c, 0x1c));
+    painter.drawRect(rect().adjusted(0, 0, -1, -1));
 }
 
 void QVOptionsDialog::resizeEvent(QResizeEvent *event)
@@ -938,7 +922,7 @@ void QVOptionsDialog::windowResizeComboBoxCurrentIndexChanged(int index)
 void QVOptionsDialog::populateCategories(int selectedRow)
 {
     selectedRow = qBound(0, selectedRow, 3);
-    ui->categoryList->setFont(CuqTheme::pixelFont(13));
+    ui->categoryList->setFont(CuqTheme::cleanFont(12));
     ui->categoryList->clear();
     const QStringList entries = {
         tr("01  window"),
@@ -948,7 +932,7 @@ void QVOptionsDialog::populateCategories(int selectedRow)
     };
     for (const QString &entry : entries) {
         auto *item = new QListWidgetItem(entry);
-        item->setSizeHint(QSize(176, 42));
+        item->setSizeHint(QSize(160, 36));
         ui->categoryList->addItem(item);
     }
     ui->categoryList->setCurrentRow(selectedRow);

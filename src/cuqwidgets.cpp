@@ -73,7 +73,7 @@ void CuqIconButton::setGlyph(CuqTheme::Glyph glyph)
 
 QSize CuqIconButton::sizeHint() const
 {
-    return QSize(38, 34);
+    return QSize(30, 28);
 }
 
 void CuqIconButton::paintEvent(QPaintEvent *event)
@@ -82,24 +82,26 @@ void CuqIconButton::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF frame = QRectF(rect()).adjusted(2, 2, -2, -2);
+    const QRectF frame = QRectF(rect()).adjusted(1, 1, -1, -1);
     if (isChecked()) {
-        painter.setPen(QPen(QColor(0x4a, 0x35, 0x22), 1));
-        painter.setBrush(QColor(0x29, 0x1d, 0x12));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(0xf2, 0xf2, 0xf2));
         painter.drawRoundedRect(frame, 4, 4);
     } else if (isDown()) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0x2b, 0x1e, 0x12));
+        painter.setBrush(QColor(0x26, 0x26, 0x26));
         painter.drawRoundedRect(frame, 4, 4);
     } else if (underMouse()) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0x1c, 0x17, 0x12));
+        painter.setBrush(QColor(0x17, 0x17, 0x17));
         painter.drawRoundedRect(frame, 4, 4);
     }
 
-    QColor color = isChecked() ? CuqTheme::accent() : QColor(0xd2, 0xce, 0xc5);
+    QColor color = isChecked() ? QColor(0x08, 0x08, 0x08) : QColor(0xa8, 0xa8, 0xa8);
     if (underMouse() && !isChecked())
-        color = CuqTheme::ink();
+        color = QColor(0xf2, 0xf2, 0xf2);
+    if (!isEnabled())
+        color = QColor(0x4a, 0x4a, 0x4a);
     CuqTheme::drawGlyph(painter, QRectF(rect()), m_glyph, color);
 }
 
@@ -126,7 +128,7 @@ void CuqWindowButton::setGlyph(CuqTheme::Glyph glyph)
 
 QSize CuqWindowButton::sizeHint() const
 {
-    return QSize(42, 36);
+    return QSize(38, 30);
 }
 
 void CuqWindowButton::paintEvent(QPaintEvent *event)
@@ -135,19 +137,18 @@ void CuqWindowButton::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const QRectF frame = QRectF(rect()).adjusted(3, 3, -3, -3);
+    const QRectF frame = QRectF(rect()).adjusted(2, 2, -2, -2);
     if (isDown()) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(m_closeButton ? QColor(0x7a, 0x26, 0x26) : QColor(0x24, 0x20, 0x1b));
-        painter.drawRoundedRect(frame, 5, 5);
+        painter.setBrush(QColor(0x2a, 0x2a, 0x2a));
+        painter.drawRoundedRect(frame, 4, 4);
     } else if (underMouse()) {
         painter.setPen(Qt::NoPen);
-        painter.setBrush(m_closeButton ? QColor(0xc4, 0x3b, 0x3b) : QColor(0x1e, 0x1b, 0x17));
-        painter.drawRoundedRect(frame, 5, 5);
+        painter.setBrush(m_closeButton ? QColor(0x26, 0x26, 0x26) : QColor(0x17, 0x17, 0x17));
+        painter.drawRoundedRect(frame, 4, 4);
     }
 
-    const QColor color = (underMouse() && m_closeButton) ? QColor(0xff, 0xf4, 0xee)
-                                                         : QColor(0x9f, 0x9a, 0x91);
+    const QColor color = underMouse() ? QColor(0xf5, 0xf5, 0xf5) : QColor(0x9a, 0x9a, 0x9a);
     CuqTheme::drawGlyph(painter, QRectF(rect()), m_glyph, color);
 }
 
@@ -155,8 +156,8 @@ CuqTitleBar::CuqTitleBar(QWidget *parent)
     : QWidget(parent), m_subtitle(tr("image viewer")), m_dialogMode(false)
 {
     setFixedHeight(CuqTheme::TitleBarHeight);
-    m_wordmarkFont = CuqTheme::pixelFont(27);
-    m_wordmarkFont.setLetterSpacing(QFont::AbsoluteSpacing, 1.0);
+    m_wordmarkFont = CuqTheme::pixelFont(18);
+    m_wordmarkFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.5);
 
     m_minimizeButton = new CuqWindowButton(CuqTheme::Glyph::Minimize, tr("Minimize"), false, this);
     m_maximizeButton = new CuqWindowButton(CuqTheme::Glyph::Maximize, tr("Maximize"), false, this);
@@ -235,22 +236,9 @@ void CuqTitleBar::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
 
     QPainter painter(this);
-    // One warm corner, the same low amber bloom as the home canvas, gives every surface
-    // the same origin. It is almost black everywhere else so content stays dominant.
-    QLinearGradient header(0, 0, width(), 0);
-    header.setColorAt(0.0, QColor(0x11, 0x0d, 0x09));
-    header.setColorAt(0.32, QColor(0x09, 0x08, 0x07));
-    header.setColorAt(1.0, QColor(0x06, 0x06, 0x06));
-    painter.fillRect(rect(), header);
-
-    // A hairline plus a short amber spark at the left mirror the HUD and dialog rules.
-    painter.setPen(QColor(0x1d, 0x1c, 0x1a));
+    painter.fillRect(rect(), QColor(0x00, 0x00, 0x00));
+    painter.setPen(QColor(0x1c, 0x1c, 0x1c));
     painter.drawLine(0, height() - 1, width(), height() - 1);
-    QLinearGradient spark(18, 0, 102, 0);
-    spark.setColorAt(0.0, QColor(0xff, 0xb0, 0x66, 220));
-    spark.setColorAt(1.0, QColor(0xff, 0xb0, 0x66, 0));
-    painter.setPen(QPen(QBrush(spark), 1));
-    painter.drawLine(18, height() - 1, 102, height() - 1);
 
     painter.setFont(m_wordmarkFont);
     const QFontMetricsF fm(m_wordmarkFont);
@@ -261,33 +249,34 @@ void CuqTitleBar::paintEvent(QPaintEvent *event)
     painter.setPen(CuqTheme::ink());
     painter.drawText(QPointF(x, baseline), word);
     x += fm.horizontalAdvance(word);
-    painter.setPen(CuqTheme::accent());
+    painter.setPen(CuqTheme::ink());
     painter.drawText(QPointF(x, baseline), dot);
     x += fm.horizontalAdvance(dot);
 
-    const int dividerX = qRound(x + 14.0);
-    painter.setPen(QColor(0x2c, 0x29, 0x25));
-    painter.drawLine(dividerX, 18, dividerX, height() - 19);
+    const int dividerX = qRound(x + 12.0);
+    painter.setPen(QColor(0x2a, 0x2a, 0x2a));
+    painter.drawLine(dividerX, 14, dividerX, height() - 15);
 
-    const QFont subtitleFont = CuqTheme::readableFont(12);
+    const QFont subtitleFont = CuqTheme::cleanFont(11);
     const QFontMetricsF subtitleMetrics(subtitleFont);
-    const int maxSubtitleWidth = qMax(60, width() - dividerX - 170);
+    const int maxSubtitleWidth = qMax(50, width() - dividerX - 160);
     const QString subtitle = subtitleMetrics.elidedText(m_subtitle, Qt::ElideRight, maxSubtitleWidth);
     painter.setFont(subtitleFont);
-    painter.setPen(QColor(0x82, 0x7d, 0x74));
+    painter.setPen(QColor(0x7b, 0x7b, 0x7b));
     const qreal subtitleBaseline =
             (height() - 1 + subtitleMetrics.ascent() - subtitleMetrics.descent()) / 2.0;
-    painter.drawText(QPointF(dividerX + 15, subtitleBaseline), subtitle);
+    painter.drawText(QPointF(dividerX + 13, subtitleBaseline), subtitle);
 
     if (!m_badge.isEmpty()) {
-        const QFont badgeFont = CuqTheme::pixelFont(9);
+        const QFont badgeFont = CuqTheme::pixelFont(8);
         const QFontMetricsF badgeMetrics(badgeFont);
-        const qreal badgeX = width() - (m_dialogMode ? 58 : 146) - badgeMetrics.horizontalAdvance(m_badge);
+        const qreal badgeX = width() - (m_dialogMode ? 46 : 134)
+                - badgeMetrics.horizontalAdvance(m_badge);
         const qreal badgeBaseline =
                 (height() - 1 + badgeMetrics.ascent() - badgeMetrics.descent()) / 2.0;
-        if (badgeX > dividerX + 170) {
+        if (badgeX > dividerX + 160) {
             painter.setFont(badgeFont);
-            painter.setPen(QColor(0x58, 0x53, 0x4c));
+            painter.setPen(QColor(0x5a, 0x5a, 0x5a));
             painter.drawText(QPointF(badgeX, badgeBaseline), m_badge);
         }
     }
@@ -298,15 +287,49 @@ void CuqTitleBar::mousePressEvent(QMouseEvent *event)
     const bool customFrame = m_dialogMode
             || window()->windowFlags().testFlag(Qt::FramelessWindowHint);
     if (customFrame && event->button() == Qt::LeftButton && window()->windowHandle()) {
-        window()->windowHandle()->startSystemMove();
+        if (!m_dialogMode && window()->isMaximized()) {
+            QWidget::mousePressEvent(event);
+            return;
+        }
+        // Move the window ourselves instead of relying on startSystemMove(), which is a
+        // no-op on some Windows sessions and left the frameless viewer stuck in place.
+        m_windowDragging = true;
+        m_windowDragOffset =
+                event->globalPosition().toPoint() - window()->frameGeometry().topLeft();
         event->accept();
         return;
     }
     QWidget::mousePressEvent(event);
 }
 
+void CuqTitleBar::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_windowDragging && (event->buttons() & Qt::LeftButton) && window()) {
+        if (!m_dialogMode && window()->isMaximized()) {
+            m_windowDragging = false;
+            QWidget::mouseMoveEvent(event);
+            return;
+        }
+        window()->move(event->globalPosition().toPoint() - m_windowDragOffset);
+        event->accept();
+        return;
+    }
+    QWidget::mouseMoveEvent(event);
+}
+
+void CuqTitleBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton && m_windowDragging) {
+        m_windowDragging = false;
+        event->accept();
+        return;
+    }
+    QWidget::mouseReleaseEvent(event);
+}
+
 void CuqTitleBar::mouseDoubleClickEvent(QMouseEvent *event)
 {
+    m_windowDragging = false;
     if (m_dialogMode) {
         QWidget::mouseDoubleClickEvent(event);
         return;
@@ -327,61 +350,56 @@ CuqHud::CuqHud(QWidget *parent)
 {
     setObjectName(QStringLiteral("cuqHud"));
     setAttribute(Qt::WA_StyledBackground, true);
-    setFixedHeight(94);
+    setFixedHeight(56);
     setStyleSheet(QStringLiteral(
-            "#cuqHud { background-color: rgba(9, 9, 8, 236); border: 1px solid #342f29;"
-            " border-radius: 14px; }"
-            "QLabel#cuqFile { color: #f3f0e8; font-family: 'Cue Clean'; font-size: 14px; font-weight: 600; }"
-            "QLabel#cuqMeta { color: #979188; font-family: 'Cue Readable'; font-size: 12px; }"
-            "QLabel#cuqZoom { color: #ffc18a; background-color: rgba(255, 176, 102, 22);"
-            " border: 1px solid #513a27; border-radius: 9px; padding: 2px 10px;"
-            " font-family: 'Cue Omni'; font-size: 12px; }"));
+            "#cuqHud { background-color: rgba(8, 8, 8, 232); border: 1px solid #252525;"
+            " border-radius: 8px; }"
+            "QLabel#cuqFile { color: #f2f2f2; font-family: 'Cue Clean'; font-size: 13px; font-weight: 600; }"
+            "QLabel#cuqMeta { color: #868686; font-family: 'Cue Clean'; font-size: 11px; }"
+            "QLabel#cuqZoom { color: #bdbdbd; background: transparent;"
+            " border: 1px solid #2c2c2c; border-radius: 3px; padding: 2px 6px;"
+            " font-family: 'Cue Clean'; font-size: 10px; }"));
 
-    auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
-    outer->setSpacing(0);
-
-    auto *topRow = new QHBoxLayout();
-    topRow->setContentsMargins(16, 10, 16, 0);
-    topRow->setSpacing(9);
+    auto *row = new QHBoxLayout(this);
+    row->setContentsMargins(14, 0, 9, 0);
+    row->setSpacing(3);
     auto *statusDot = new QFrame(this);
-    statusDot->setFixedSize(6, 6);
-    statusDot->setStyleSheet(QStringLiteral("background-color: #ffb066; border: none; border-radius: 1px;"));
+    statusDot->setFixedSize(4, 4);
+    statusDot->setStyleSheet(QStringLiteral("background-color: #f2f2f2; border: none; border-radius: 2px;"));
     m_titleLabel = new QLabel(this);
     m_titleLabel->setObjectName(QStringLiteral("cuqFile"));
     m_titleLabel->setTextInteractionFlags(Qt::NoTextInteraction);
     m_titleLabel->setMinimumWidth(0);
-    m_titleLabel->setMaximumWidth(430);
+    m_titleLabel->setMaximumWidth(240);
     m_metaLabel = new QLabel(this);
     m_metaLabel->setObjectName(QStringLiteral("cuqMeta"));
     m_metaLabel->setMinimumWidth(0);
+    m_metaLabel->setMaximumWidth(220);
     m_zoomLabel = new QLabel(this);
     m_zoomLabel->setObjectName(QStringLiteral("cuqZoom"));
-    m_zoomLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_zoomLabel->setAlignment(Qt::AlignCenter);
     m_zoomLabel->setToolTip(tr("Zoom relative to fit"));
-    topRow->addWidget(statusDot);
-    topRow->addWidget(m_titleLabel);
-    topRow->addWidget(m_metaLabel);
-    topRow->addStretch(1);
-    topRow->addWidget(m_zoomLabel);
-    outer->addLayout(topRow);
+    row->addWidget(statusDot);
+    row->addSpacing(4);
+    row->addWidget(m_titleLabel);
+    row->addSpacing(6);
+    row->addWidget(m_metaLabel);
+    row->addStretch(1);
+    row->addWidget(m_zoomLabel);
+    row->addSpacing(6);
 
-    auto *controlRow = new QHBoxLayout();
-    controlRow->setContentsMargins(12, 4, 12, 10);
-    controlRow->setSpacing(2);
-
-    auto addButton = [this, controlRow](CuqTheme::Glyph glyph, const QString &tip) {
+    auto addButton = [this, row](CuqTheme::Glyph glyph, const QString &tip) {
         auto *button = new CuqIconButton(glyph, tip, this);
-        controlRow->addWidget(button);
+        row->addWidget(button);
         return button;
     };
-    auto addDivider = [this, controlRow]() {
+    auto addDivider = [this, row]() {
         auto *divider = new QFrame(this);
-        divider->setFixedSize(1, 20);
-        divider->setStyleSheet(QStringLiteral("background-color: #332d26; border: none;"));
-        controlRow->addSpacing(5);
-        controlRow->addWidget(divider);
-        controlRow->addSpacing(5);
+        divider->setFixedSize(1, 16);
+        divider->setStyleSheet(QStringLiteral("background-color: #2a2a2a; border: none;"));
+        row->addSpacing(3);
+        row->addWidget(divider);
+        row->addSpacing(3);
     };
 
     auto *previous = addButton(CuqTheme::Glyph::Previous, tr("Previous image  (Left)"));
@@ -392,12 +410,10 @@ CuqHud::CuqHud(QWidget *parent)
     auto *fit = addButton(CuqTheme::Glyph::Fit, tr("Fit to window  (Ctrl+0)"));
     addDivider();
     auto *rotate = addButton(CuqTheme::Glyph::Rotate, tr("Rotate right  (R)"));
-    controlRow->addStretch(1);
     auto *info = addButton(CuqTheme::Glyph::Info, tr("Image information  (I)"));
     m_slideshowButton = addButton(CuqTheme::Glyph::Play, tr("Start slideshow  (Space)"));
     m_slideshowButton->setCheckable(true);
     m_menuButton = addButton(CuqTheme::Glyph::Menu, tr("More actions"));
-    outer->addLayout(controlRow);
 
     connect(previous, &QAbstractButton::clicked, this, &CuqHud::previousRequested);
     connect(next, &QAbstractButton::clicked, this, &CuqHud::nextRequested);
@@ -419,9 +435,11 @@ void CuqHud::setFile(const QString &fileName, const QString &meta)
 {
     m_fileName = fileName;
     const QFontMetrics metrics(m_titleLabel->font());
-    m_titleLabel->setText(metrics.elidedText(fileName, Qt::ElideMiddle, 430));
+    m_titleLabel->setText(metrics.elidedText(fileName, Qt::ElideMiddle, 236));
     m_titleLabel->setToolTip(fileName);
-    m_metaLabel->setText(meta);
+    const QFontMetrics metaMetrics(m_metaLabel->font());
+    m_metaLabel->setText(metaMetrics.elidedText(meta, Qt::ElideRight, 214));
+    m_metaLabel->setToolTip(meta);
 }
 
 void CuqHud::setZoom(qreal factor)
@@ -472,7 +490,7 @@ void CuqHome::setCanClose(bool canClose)
 void CuqHome::transformForSize(int width, int height, qreal &scale, QPointF &origin) const
 {
     scale = qMin(width / qreal(DesignWidth), height / qreal(DesignHeight));
-    scale = qBound<qreal>(0.42, scale, 1.25);
+    scale = qBound<qreal>(0.55, scale, 1.0);
     origin = QPointF((width - DesignWidth * scale) / 2.0, (height - DesignHeight * scale) / 2.0);
 }
 
@@ -515,22 +533,8 @@ void CuqHome::paintEvent(QPaintEvent *event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.fillRect(rect(), CuqTheme::background());
-
-    // Cue keeps its canvas black and lets one quiet spotlight pick out the active control.
-    // Here the warm bloom sits behind the actions and fades to true black at the edges.
-    QRadialGradient bloom(QPointF(width() * 0.5, height() * 0.36),
-                          qMin(width(), height()) * 0.46);
-    bloom.setColorAt(0.0, QColor(0x28, 0x1a, 0x10));
-    bloom.setColorAt(0.44, QColor(0x11, 0x0d, 0x09));
-    bloom.setColorAt(1.0, QColor(0x06, 0x06, 0x06));
-    painter.fillRect(rect(), bloom);
-
-    painter.save();
-    painter.setPen(QPen(QColor(255, 239, 218, 17), 1));
-    for (int x = 14; x < width(); x += 28)
-        for (int y = 14; y < height(); y += 28)
-            painter.drawPoint(x, y);
-    painter.restore();
+    if (!isEnabled())
+        painter.setOpacity(0.45);
 
     qreal scale = 1.0;
     QPointF origin;
@@ -540,204 +544,211 @@ void CuqHome::paintEvent(QPaintEvent *event)
     m_hits.clear();
 
     if (m_dragActive) {
-        painter.fillRect(QRectF(0, 0, DesignWidth, DesignHeight), QColor(5, 5, 5, 205));
-        QPen dragPen(CuqTheme::accent(), 2, Qt::DashLine);
-        painter.setPen(dragPen);
+        painter.fillRect(QRectF(0, 0, DesignWidth, DesignHeight), QColor(0, 0, 0, 238));
+        painter.setPen(QPen(CuqTheme::accent(), 1.5, Qt::DashLine));
         painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(QRectF(28, 28, DesignWidth - 56, DesignHeight - 56), 10, 10);
-        drawCenteredText(painter, QRectF(0, 306, DesignWidth, 76), CuqTheme::pixelFont(50),
+        painter.drawRoundedRect(QRectF(22, 22, DesignWidth - 44, DesignHeight - 44), 10, 10);
+        drawCenteredText(painter, QRectF(0, 310, DesignWidth, 40), CuqTheme::cleanFont(22, true),
                          tr("drop to open."), CuqTheme::ink());
-        drawCenteredText(painter, QRectF(0, 390, DesignWidth, 26), CuqTheme::readableFont(14),
-                         tr("release the image and it lands right here."), CuqTheme::muted());
+        drawCenteredText(painter, QRectF(0, 357, DesignWidth, 24), CuqTheme::cleanFont(12),
+                         tr("release to view this image."), CuqTheme::muted());
         return;
     }
 
     const auto record = [this](int id, const QRectF &rect) { m_hits.append({ id, rect }); };
+    const auto label = [&painter](const QRectF &rect, const QFont &font, const QString &text,
+                                  const QColor &color, Qt::Alignment alignment) {
+        painter.save();
+        painter.setFont(font);
+        painter.setPen(color);
+        painter.drawText(rect, alignment, text);
+        painter.restore();
+    };
+    constexpr Qt::Alignment Left = Qt::AlignLeft | Qt::AlignVCenter;
+    constexpr Qt::Alignment Right = Qt::AlignRight | Qt::AlignVCenter;
 
-    // Micro-labels borrowed from the Cue site's hardware-like typography.
-    painter.setFont(CuqTheme::pixelFont(9));
-    painter.setPen(QColor(0x68, 0x62, 0x59));
-    painter.drawText(QRectF(28, 20, 180, 20), Qt::AlignLeft | Qt::AlignVCenter,
-                     QStringLiteral("CUQ / 1.0"));
+    // Micro labels sit at the edges and stay quiet. The centre is reserved for the mark.
+    label(QRectF(40, 24, 180, 16), CuqTheme::pixelFont(8), QStringLiteral("CUQ / 1.0"),
+          CuqTheme::faint(), Left);
+    label(QRectF(920, 24, 220, 16), CuqTheme::pixelFont(8), QStringLiteral("LOCAL / OFFLINE"),
+          CuqTheme::faint(), Right);
     if (m_canClose) {
-        const QRectF closeRect(1126, 14, 32, 32);
+        const QRectF closeRect(1128, 12, 30, 28);
         if (m_hover == 5) {
             painter.setPen(Qt::NoPen);
-            painter.setBrush(QColor(0x20, 0x1b, 0x16));
-            painter.drawRoundedRect(closeRect, 5, 5);
+            painter.setBrush(QColor(0x18, 0x18, 0x18));
+            painter.drawRoundedRect(closeRect, 4, 4);
         }
         CuqTheme::drawGlyph(painter, closeRect, CuqTheme::Glyph::Close,
-                           m_hover == 5 ? CuqTheme::accent() : CuqTheme::muted());
+                           m_hover == 5 ? CuqTheme::ink() : CuqTheme::muted());
         record(5, closeRect);
     }
 
-    // Wordmark: cuq in warm white, followed by an amber full stop.
-    QFont brandFont = CuqTheme::pixelFont(152);
-    brandFont.setLetterSpacing(QFont::AbsoluteSpacing, 4.0);
+    // Wordmark: one white mark on black, no glow, no ornament behind it.
+    QFont brandFont = CuqTheme::pixelFont(102);
+    brandFont.setLetterSpacing(QFont::AbsoluteSpacing, 3.0);
     const QFontMetricsF brandMetrics(brandFont);
     const QString brandWord = QStringLiteral("cuq");
     const QString brandDot = QStringLiteral(".");
     const qreal brandWidth = brandMetrics.horizontalAdvance(brandWord);
     const qreal dotWidth = brandMetrics.horizontalAdvance(brandDot);
     const qreal brandStart = (DesignWidth - brandWidth - dotWidth) / 2.0;
-    const qreal brandBaseline = 151.0;
+    const qreal brandBaseline = 140.0;
     painter.setFont(brandFont);
     painter.setPen(CuqTheme::ink());
     painter.drawText(QPointF(brandStart, brandBaseline), brandWord);
-    painter.setPen(CuqTheme::accent());
     painter.drawText(QPointF(brandStart + brandWidth, brandBaseline), brandDot);
 
-    drawCenteredText(painter, QRectF(0, 169, DesignWidth, 32), CuqTheme::pixelFont(20),
-                     tr("the image is the interface."), QColor(0xc9, 0xc4, 0xba));
+    drawCenteredText(painter, QRectF(0, 155, DesignWidth, 26), CuqTheme::cleanFont(15),
+                     tr("the image is the interface."), QColor(0x9b, 0x9b, 0x9b));
 
-    // Three quiet chips, borrowed from Cue's hero language.
-    const QFont chipFont = CuqTheme::pixelFont(14);
+    // Three small outlined tabs, as on the Cue landing page.
+    const QFont chipFont = CuqTheme::cleanFont(11);
     const QFontMetricsF chipMetrics(chipFont);
     const QStringList chips = { tr("free"), tr("open source"), tr("windows") };
-    const qreal chipGap = 10.0;
+    const qreal chipGap = 8.0;
+    const qreal chipHeight = 26.0;
     qreal chipsWidth = 0.0;
     for (const QString &chip : chips)
-        chipsWidth += chipMetrics.horizontalAdvance(chip) + 30.0;
+        chipsWidth += qMax<qreal>(54.0, chipMetrics.horizontalAdvance(chip) + 26.0);
     chipsWidth += chipGap * (chips.size() - 1);
     qreal chipX = (DesignWidth - chipsWidth) / 2.0;
-    const qreal chipY = 215.0;
     for (const QString &chip : chips) {
-        const qreal chipWidth = chipMetrics.horizontalAdvance(chip) + 30.0;
-        const QRectF chipRect(chipX, chipY, chipWidth, 30.0);
-        painter.setPen(QPen(QColor(0x3b, 0x38, 0x33), 1));
-        painter.setBrush(QColor(10, 10, 9, 150));
-        painter.drawRoundedRect(chipRect, 2, 2);
-        drawCenteredText(painter, chipRect, chipFont, chip, QColor(0xd5, 0xd0, 0xc6));
+        const qreal chipWidth = qMax<qreal>(54.0, chipMetrics.horizontalAdvance(chip) + 26.0);
+        const QRectF chipRect(chipX, 195, chipWidth, chipHeight);
+        painter.setPen(QPen(QColor(0x2e, 0x2e, 0x2e), 1));
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(chipRect.adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
+        drawCenteredText(painter, chipRect, chipFont, chip, QColor(0xb8, 0xb8, 0xb8));
         chipX += chipWidth + chipGap;
     }
 
-    // Open and settings actions.
-    const QRectF openRect(342, 267, 340, 46);
-    const QRectF settingsRect(694, 267, 144, 46);
+    // Two compact actions. The primary is inverted white; the secondary stays outlined.
+    const QRectF openRect(371, 245, 300, 42);
+    const QRectF settingsRect(681, 245, 128, 42);
     if (m_pressed == 1)
-        painter.setBrush(QColor(0x3c, 0x27, 0x16));
+        painter.setBrush(QColor(0xcf, 0xcf, 0xcf));
     else if (m_hover == 1)
-        painter.setBrush(QColor(0x31, 0x20, 0x12));
+        painter.setBrush(QColor(0xff, 0xff, 0xff));
     else
-        painter.setBrush(QColor(0x1d, 0x14, 0x0d));
-    painter.setPen(QPen(m_hover == 1 || m_pressed == 1 ? CuqTheme::accentSoft()
-                                                       : QColor(0xb9, 0x7d, 0x4b), 1));
-    painter.drawRoundedRect(openRect, 3, 3);
-    drawCenteredText(painter, openRect, CuqTheme::pixelFont(20), tr("open image"),
-                     m_hover == 1 ? CuqTheme::accentSoft() : CuqTheme::accent());
-    const QFont shortcutFont = CuqTheme::readableFont(11);
-    drawCenteredText(painter, QRectF(openRect.right() - 78, openRect.top(), 68, openRect.height()),
-                     shortcutFont, QStringLiteral("CTRL O"), QColor(0xb4, 0x8a, 0x63));
+        painter.setBrush(QColor(0xf0, 0xf0, 0xf0));
+    painter.setPen(Qt::NoPen);
+    painter.drawRoundedRect(openRect, 5, 5);
+    drawCenteredText(painter, QRectF(openRect.left(), openRect.top(), openRect.width() - 36,
+                                     openRect.height()),
+                     CuqTheme::cleanFont(13, true), tr("open image"), QColor(0x08, 0x08, 0x08));
+    drawCenteredText(painter, QRectF(openRect.right() - 64, openRect.top(), 54, openRect.height()),
+                     CuqTheme::cleanFont(10), QStringLiteral("Ctrl O"), QColor(0x45, 0x45, 0x45));
     record(1, openRect);
 
-    painter.setPen(QPen(m_hover == 2 || m_pressed == 2 ? CuqTheme::accent() : QColor(0x35, 0x32, 0x2d), 1));
-    painter.setBrush(m_pressed == 2 ? QColor(0x24, 0x1a, 0x10)
-                                    : (m_hover == 2 ? QColor(0x17, 0x12, 0x0d) : QColor(9, 9, 9, 150)));
-    painter.drawRoundedRect(settingsRect, 3, 3);
-    drawCenteredText(painter, settingsRect, CuqTheme::pixelFont(15), tr("settings"),
-                     m_hover == 2 ? CuqTheme::accent() : QColor(0xc5, 0xc0, 0xb6));
+    if (m_pressed == 2)
+        painter.setBrush(QColor(0x1c, 0x1c, 0x1c));
+    else if (m_hover == 2)
+        painter.setBrush(QColor(0x13, 0x13, 0x13));
+    else
+        painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(m_hover == 2 ? QColor(0xf0, 0xf0, 0xf0) : QColor(0x33, 0x33, 0x33), 1));
+    painter.drawRoundedRect(settingsRect.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
+    drawCenteredText(painter, settingsRect, CuqTheme::cleanFont(13), tr("settings"),
+                     m_hover == 2 ? QColor(0xff, 0xff, 0xff) : QColor(0xcf, 0xcf, 0xcf));
     record(2, settingsRect);
 
-    drawCenteredText(painter, QRectF(0, 331, DesignWidth, 24), CuqTheme::readableFont(13),
-                     tr("or drop a file anywhere"), QColor(0x82, 0x7c, 0x73));
+    drawCenteredText(painter, QRectF(0, 305, DesignWidth, 22), CuqTheme::cleanFont(11),
+                     tr("or drop a file anywhere"), QColor(0x66, 0x66, 0x66));
 
     painter.setPen(CuqTheme::hairline());
-    painter.drawLine(QPointF(220, 378), QPointF(960, 378));
+    painter.drawLine(QPointF(280, 351), QPointF(900, 351));
 
-    // Local, private image history.
-    drawCenteredText(painter, QRectF(220, 394, 220, 22), CuqTheme::pixelFont(15),
-                     tr("recent"), CuqTheme::accent());
-    drawCenteredText(painter, QRectF(780, 394, 180, 22), CuqTheme::readableFont(12),
-                     tr("local history"), QColor(0x6f, 0x6a, 0x62));
+    label(QRectF(280, 366, 160, 20), CuqTheme::cleanFont(11, true), tr("recent"),
+          QColor(0xdd, 0xdd, 0xdd), Left);
+    label(QRectF(720, 366, 180, 20), CuqTheme::cleanFont(10), tr("local history"),
+          QColor(0x63, 0x63, 0x63), Right);
 
     if (m_recentPaths.isEmpty()) {
-        const QRectF emptyRect(220, 428, 740, 126);
-        QPen emptyPen(QColor(0x2d, 0x2a, 0x26), 1, Qt::DashLine);
-        painter.setPen(emptyPen);
-        painter.setBrush(QColor(9, 9, 9, 130));
-        painter.drawRoundedRect(emptyRect, 3, 3);
-        drawCenteredText(painter, QRectF(220, 452, 740, 30), CuqTheme::pixelFont(19),
-                         tr("nothing here yet."), QColor(0xcf, 0xca, 0xc0));
-        drawCenteredText(painter, QRectF(220, 490, 740, 24), CuqTheme::readableFont(12),
-                         tr("open an image and it will show up here next time."), QColor(0x77, 0x72, 0x6a));
+        const QRectF emptyRect(280, 398, 620, 112);
+        painter.setPen(QPen(QColor(0x25, 0x25, 0x25), 1, Qt::DashLine));
+        painter.setBrush(QColor(0x03, 0x03, 0x03));
+        painter.drawRoundedRect(emptyRect, 6, 6);
+        drawCenteredText(painter, QRectF(280, 427, 620, 28), CuqTheme::cleanFont(15),
+                         tr("nothing here yet."), QColor(0xc8, 0xc8, 0xc8));
+        drawCenteredText(painter, QRectF(280, 462, 620, 20), CuqTheme::cleanFont(11),
+                         tr("open an image and it will show up here next time."),
+                         QColor(0x66, 0x66, 0x66));
     } else {
-        const QFont fileNameFont = CuqTheme::cleanFont(14, true);
-        const QFont pathFont = CuqTheme::readableFont(11);
-        const QFont indexFont = CuqTheme::pixelFont(13);
-        const QFont arrowFont = CuqTheme::pixelFont(14);
+        const QFont fileNameFont = CuqTheme::cleanFont(13, true);
+        const QFont pathFont = CuqTheme::cleanFont(10);
+        const QFont indexFont = CuqTheme::cleanFont(10);
         for (int i = 0; i < m_recentPaths.size(); ++i) {
-            const QRectF rowRect(220, 428 + i * 50, 740, 44);
+            const QRectF rowRect(280, 398 + i * 48, 620, 42);
             const int id = 100 + i;
             const bool hot = (m_hover == id);
-            painter.setPen(QPen(hot ? QColor(0x6a, 0x4c, 0x31) : QColor(0x22, 0x20, 0x1d), 1));
-            painter.setBrush(hot ? QColor(0x16, 0x12, 0x0e) : QColor(0x0d, 0x0d, 0x0c));
-            painter.drawRoundedRect(rowRect, 3, 3);
+            painter.setPen(QPen(hot ? QColor(0x3c, 0x3c, 0x3c) : QColor(0x1f, 0x1f, 0x1f), 1));
+            painter.setBrush(hot ? QColor(0x12, 0x12, 0x12) : QColor(0x06, 0x06, 0x06));
+            painter.drawRoundedRect(rowRect.adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
 
             const QString path = m_recentPaths.at(i);
             const QFileInfo info(path);
-            drawCenteredText(painter, QRectF(rowRect.left() + 14, rowRect.top(), 32, rowRect.height()),
+            drawCenteredText(painter, QRectF(rowRect.left() + 10, rowRect.top(), 28,
+                                             rowRect.height()),
                              indexFont, QStringLiteral("%1").arg(i + 1, 2, 10, QLatin1Char('0')),
-                             hot ? CuqTheme::accent() : QColor(0x93, 0x6d, 0x4c));
+                             hot ? QColor(0xc0, 0xc0, 0xc0) : QColor(0x66, 0x66, 0x66));
 
-            const QRectF textRect(rowRect.left() + 58, rowRect.top() + 5, rowRect.width() - 112, 34);
-            painter.save();
-            painter.setFont(fileNameFont);
-            painter.setPen(hot ? CuqTheme::ink() : QColor(0xe2, 0xde, 0xd5));
-            const QFontMetrics nameMetrics(fileNameFont);
-            painter.drawText(QRectF(textRect.left(), textRect.top(), textRect.width(), 18),
-                             Qt::AlignLeft | Qt::AlignVCenter,
-                             nameMetrics.elidedText(info.fileName(), Qt::ElideMiddle,
-                                                    int(textRect.width())));
-            painter.setFont(pathFont);
-            painter.setPen(QColor(0x78, 0x73, 0x6b));
-            const QFontMetrics pathMetrics(pathFont);
+            const QRectF textRect(rowRect.left() + 46, rowRect.top() + 5,
+                                  rowRect.width() - 86, 32);
+            label(QRectF(textRect.left(), textRect.top(), textRect.width(), 17), fileNameFont,
+                  QFontMetrics(fileNameFont).elidedText(info.fileName(), Qt::ElideMiddle,
+                                                         int(textRect.width())),
+                  hot ? QColor(0xff, 0xff, 0xff) : QColor(0xe2, 0xe2, 0xe2), Left);
             const QString parentPath = QDir::toNativeSeparators(info.absolutePath());
-            painter.drawText(QRectF(textRect.left(), textRect.top() + 18, textRect.width(), 16),
-                             Qt::AlignLeft | Qt::AlignVCenter,
-                             pathMetrics.elidedText(parentPath, Qt::ElideMiddle,
-                                                    int(textRect.width())));
-            painter.restore();
+            label(QRectF(textRect.left(), textRect.top() + 17, textRect.width(), 15), pathFont,
+                  QFontMetrics(pathFont).elidedText(parentPath, Qt::ElideMiddle,
+                                                     int(textRect.width())),
+                  QColor(0x68, 0x68, 0x68), Left);
 
-            drawCenteredText(painter, QRectF(rowRect.right() - 48, rowRect.top(), 34, rowRect.height()),
-                             arrowFont, QStringLiteral("->"),
-                             hot ? CuqTheme::accent() : QColor(0x5f, 0x58, 0x4e));
+            drawCenteredText(painter, QRectF(rowRect.right() - 34, rowRect.top(), 24,
+                                             rowRect.height()),
+                             CuqTheme::cleanFont(12), QStringLiteral(">"),
+                             hot ? QColor(0xff, 0xff, 0xff) : QColor(0x5c, 0x5c, 0x5c));
             record(id, rowRect);
         }
     }
 
     painter.setPen(CuqTheme::hairline());
-    painter.drawLine(QPointF(220, 646), QPointF(960, 646));
+    painter.drawLine(QPointF(280, 630), QPointF(900, 630));
 
-    QFont keysFont = CuqTheme::readableFont(12);
-    keysFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.25);
-    drawCenteredText(painter, QRectF(160, 656, 860, 22), keysFont,
-                     tr("left / right  browse     scroll  zoom     ctrl+o  open"),
-                     QColor(0x91, 0x8b, 0x81));
+    drawCenteredText(painter, QRectF(180, 642, 820, 20), CuqTheme::cleanFont(11),
+                     tr("left / right  browse      scroll  zoom      Ctrl O  open"),
+                     QColor(0x72, 0x72, 0x72));
 
-    drawCenteredText(painter, QRectF(220, 691, 430, 18), CuqTheme::readableFont(11),
-                     tr("an unofficial, pixel-styled qView derivative"), QColor(0x5d, 0x59, 0x53));
+    label(QRectF(280, 685, 360, 18), CuqTheme::cleanFont(10),
+          tr("an unofficial qView derivative"), QColor(0x55, 0x55, 0x55), Left);
 
-    const QFont linkFont = CuqTheme::pixelFont(13);
+    const QFont linkFont = CuqTheme::cleanFont(11);
     const QFontMetricsF linkMetrics(linkFont);
     const QString aboutText = tr("about");
     const QString sourceText = tr("source");
     const qreal aboutWidth = linkMetrics.horizontalAdvance(aboutText);
     const qreal sourceWidth = linkMetrics.horizontalAdvance(sourceText);
-    const qreal linkY = 691.0;
-    const qreal sourceX = 960.0 - sourceWidth;
-    const qreal aboutX = sourceX - 26.0 - aboutWidth;
-    drawCenteredText(painter, QRectF(aboutX, linkY, aboutWidth + 8, 18), linkFont, aboutText,
-                     m_hover == 3 ? CuqTheme::accent() : QColor(0x9a, 0x94, 0x89));
-    drawCenteredText(painter, QRectF(sourceX, linkY, sourceWidth + 8, 18), linkFont, sourceText,
-                     m_hover == 4 ? CuqTheme::accent() : QColor(0x9a, 0x94, 0x89));
-    record(3, QRectF(aboutX, linkY - 2, aboutWidth + 8, 22));
-    record(4, QRectF(sourceX, linkY - 2, sourceWidth + 8, 22));
+    const qreal linkY = 682.0;
+    const qreal sourceX = 900.0 - sourceWidth;
+    const qreal aboutX = sourceX - 24.0 - aboutWidth;
+    label(QRectF(aboutX, linkY, aboutWidth + 6, 20), linkFont, aboutText,
+          m_hover == 3 ? QColor(0xff, 0xff, 0xff) : QColor(0x9a, 0x9a, 0x9a), Left);
+    label(QRectF(sourceX, linkY, sourceWidth + 6, 20), linkFont, sourceText,
+          m_hover == 4 ? QColor(0xff, 0xff, 0xff) : QColor(0x9a, 0x9a, 0x9a), Left);
+    record(3, QRectF(aboutX, linkY - 4, aboutWidth + 10, 26));
+    record(4, QRectF(sourceX, linkY - 4, sourceWidth + 10, 26));
 }
-
 void CuqHome::mouseMoveEvent(QMouseEvent *event)
 {
     if (m_dragActive)
         return;
+    if (m_windowDragging && (event->buttons() & Qt::LeftButton) && window()) {
+        if (!window()->isMaximized())
+            window()->move(event->globalPosition().toPoint() - m_windowDragOffset);
+        event->accept();
+        return;
+    }
     const int id = hitAt(eventPoint(event));
     if (id != m_hover) {
         m_hover = id;
@@ -753,7 +764,17 @@ void CuqHome::mousePressEvent(QMouseEvent *event)
         QWidget::mousePressEvent(event);
         return;
     }
-    m_pressed = hitAt(eventPoint(event));
+    const int hit = hitAt(eventPoint(event));
+    if (hit < 0 && window()) {
+        // Blank space on the home screen is also a caption: drag anywhere that is not a control.
+        m_windowDragging = true;
+        m_windowDragOffset =
+                event->globalPosition().toPoint() - window()->frameGeometry().topLeft();
+        m_pressed = -1;
+        event->accept();
+        return;
+    }
+    m_pressed = hit;
     update();
     event->accept();
 }
@@ -762,6 +783,11 @@ void CuqHome::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() != Qt::LeftButton || m_dragActive) {
         QWidget::mouseReleaseEvent(event);
+        return;
+    }
+    if (m_windowDragging) {
+        m_windowDragging = false;
+        event->accept();
         return;
     }
     const int released = hitAt(eventPoint(event));

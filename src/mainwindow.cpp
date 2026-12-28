@@ -214,7 +214,6 @@ void MainWindow::setupCuqChrome()
     QWidget *stage = ui->centralWidget;
 
     cuqTitleBar = new CuqTitleBar(stage);
-    cuqTitleBar->setBadge(tr("LOCAL / OFFLINE"));
     cuqHome = new CuqHome(stage);
     cuqHud = new CuqHud(stage);
     cuqHud->hide();
@@ -290,7 +289,7 @@ void MainWindow::layoutCuqOverlays()
     const int homeTop = fullscreen ? 0 : CuqTheme::TitleBarHeight;
     cuqHome->setGeometry(0, homeTop, width, qMax(0, height - homeTop));
 
-    const int hudWidth = qMin(790, qMax(620, width - 32));
+    const int hudWidth = qMin(900, qMax(600, width - 32));
     cuqHud->setGeometry((width - hudWidth) / 2, height - cuqHud->height() - (fullscreen ? 28 : 18),
                         hudWidth, cuqHud->height());
 
