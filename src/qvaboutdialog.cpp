@@ -114,6 +114,7 @@ QVAboutDialog::QVAboutDialog(double givenLatestVersionNum, QWidget *parent)
     specRow->addStretch(1);
     statusLabel = makeLabel(QString(), CuqTheme::pixelFont(9), CuqTheme::faint(), this);
     statusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    statusLabel->setWordWrap(false);
     specRow->addWidget(statusLabel);
     layout->addLayout(specRow);
 

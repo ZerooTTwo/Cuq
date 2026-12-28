@@ -323,7 +323,7 @@ void CuqTitleBar::mouseDoubleClickEvent(QMouseEvent *event)
 }
 
 CuqHud::CuqHud(QWidget *parent)
-    : QWidget(parent), m_fileName(), m_zoomFactor(1.0)
+    : QWidget(parent), m_fileName(), m_zoomFactor(0.0)
 {
     setObjectName(QStringLiteral("cuqHud"));
     setAttribute(Qt::WA_StyledBackground, true);
@@ -559,11 +559,6 @@ void CuqHome::paintEvent(QPaintEvent *event)
     painter.setPen(QColor(0x68, 0x62, 0x59));
     painter.drawText(QRectF(28, 20, 180, 20), Qt::AlignLeft | Qt::AlignVCenter,
                      QStringLiteral("CUQ / 1.0"));
-    painter.setPen(QColor(0x78, 0x71, 0x67));
-    painter.drawText(QRectF(DesignWidth - 196, 20, 168, 20),
-                     Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("LOCAL / OFFLINE"));
-    painter.fillRect(QRectF(DesignWidth - 204, 28, 5, 5), CuqTheme::accent());
-
     if (m_canClose) {
         const QRectF closeRect(1126, 14, 32, 32);
         if (m_hover == 5) {

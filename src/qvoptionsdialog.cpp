@@ -171,6 +171,8 @@ void QVOptionsDialog::setupCuqPresentation()
         if (QLayout *pageLayout = page->layout())
             pageLayout->setContentsMargins(0, 0, 8, 0);
         shellLayout->addWidget(page, 1);
+        // removeWidget() hides the page; it has to be shown again once adopted by its new card.
+        page->show();
         ui->stackedWidget->insertWidget(i, shell);
     }
     ui->stackedWidget->setStyleSheet("QStackedWidget { background: transparent; border: none; }");
