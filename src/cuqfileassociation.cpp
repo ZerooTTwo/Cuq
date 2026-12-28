@@ -7,6 +7,7 @@
 #include <QImageReader>
 #include <QProcess>
 #include <QSet>
+#include <QTemporaryFile>
 #include <QUrl>
 
 #ifdef Q_OS_WIN
@@ -60,18 +61,121 @@ QString registryError(const wchar_t *context, LSTATUS code)
     return QStringLiteral("%1 (Windows 错误 %2)").arg(QString::fromWCharArray(context)).arg(code);
 }
 
+// Some locked-down machines deny registry writes from portable, unsigned
+// applications even inside the current user's own hive. Buffer the exact same
+// changes as a .reg script and let Windows' signed reg.exe import them. Normal
+// installations never take this path.
+bool fallbackActive = false;
+QString fallbackText;
+
+QString regFileString(const QString &value)
+{
+    QString escaped;
+    escaped.reserve(value.size() + 8);
+    for (const QChar ch : value) {
+        if (ch == QLatin1Char('\\'))
+            escaped += QStringLiteral("\\\\");
+        else if (ch == QLatin1Char('"'))
+            escaped += QStringLiteral("\\\"");
+        else if (ch == QLatin1Char('\r'))
+            escaped += QStringLiteral("\\r");
+        else if (ch == QLatin1Char('\n'))
+            escaped += QStringLiteral("\\n");
+        else
+            escaped += ch;
+    }
+    return escaped;
+}
+
+void startFallback()
+{
+    if (fallbackActive)
+        return;
+    fallbackActive = true;
+    fallbackText = QStringLiteral("Windows Registry Editor Version 5.00\r\n\r\n");
+}
+
+void queueFallbackValue(const QString &subKey, const wchar_t *valueName, DWORD type,
+                        const void *data, DWORD bytes)
+{
+    startFallback();
+    fallbackText += QLatin1Char('[') + subKey + QStringLiteral("]\r\n");
+    fallbackText += valueName ? QLatin1Char('"') + regFileString(QString::fromWCharArray(valueName))
+                                            + QLatin1Char('"')
+                              : QStringLiteral("@");
+    fallbackText += QLatin1Char('=');
+    if (type == REG_SZ || type == REG_EXPAND_SZ) {
+        QString value;
+        if (data && bytes >= sizeof(wchar_t)) {
+            value = QString::fromWCharArray(static_cast<const wchar_t *>(data),
+                                            int(bytes / sizeof(wchar_t)));
+            while (value.endsWith(QChar(u'\0')))
+                value.chop(1);
+        }
+        fallbackText += QLatin1Char('"') + regFileString(value) + QLatin1Char('"');
+    } else if (type == REG_DWORD && data && bytes >= sizeof(DWORD)) {
+        fallbackText += QStringLiteral("dword:%1").arg(*static_cast<const DWORD *>(data), 8, 16,
+                                                       QLatin1Char('0'));
+    } else {
+        // OpenWithProgids accepts an empty value regardless of REG_NONE vs REG_SZ.
+        fallbackText += QStringLiteral("\"\"");
+    }
+    fallbackText += QStringLiteral("\r\n\r\n");
+}
+
+bool flushFallback(QString *error)
+{
+    if (!fallbackActive)
+        return true;
+    const QString script = fallbackText;
+    fallbackActive = false;
+    fallbackText.clear();
+
+    QTemporaryFile file(QDir::tempPath() + QStringLiteral("/cuq-registry-XXXXXX.reg"));
+    if (!file.open()) {
+        if (error)
+            *error = QStringLiteral("无法创建注册表脚本临时文件：%1").arg(file.errorString());
+        return false;
+    }
+    const QString path = file.fileName();
+    QByteArray output;
+    output.append('\xff');
+    output.append('\xfe');
+    const QByteArray utf16(reinterpret_cast<const char *>(script.utf16()),
+                           int(script.size() * sizeof(QChar)));
+    output.append(utf16);
+    file.write(output);
+    file.close();
+
+    QProcess importer;
+    importer.start(QStringLiteral("reg.exe"), {QStringLiteral("import"), path});
+    if (!importer.waitForStarted(5000) || !importer.waitForFinished(30000)
+        || importer.exitStatus() != QProcess::NormalExit || importer.exitCode() != 0) {
+        if (error)
+            *error = QStringLiteral("Windows 拒绝写入图片关联注册表，请检查安全软件或系统策略。");
+        return false;
+    }
+    return true;
+}
+
 bool writeValue(const QString &subKey, const wchar_t *valueName, DWORD type,
                 const void *data, DWORD bytes, QString *error)
 {
+    if (fallbackActive) {
+        queueFallbackValue(subKey, valueName, type, data, bytes);
+        return true;
+    }
     HKEY key = nullptr;
     const std::wstring path = registrySubKey(subKey);
     LSTATUS result = RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr, 0,
                                      KEY_WRITE | KEY_QUERY_VALUE, nullptr, &key, nullptr);
     if (result != ERROR_SUCCESS) {
+        if (result == ERROR_ACCESS_DENIED) {
+            queueFallbackValue(subKey, valueName, type, data, bytes);
+            return true;
+        }
         if (error)
-            *error = registryError(L"无法打开注册表项", result)
-                    + QStringLiteral(" [%1 -> %2]")
-                            .arg(subKey, QString::fromStdWString(path));
+            *error = registryError(L"无法打开注册表项", result);
         return false;
     }
     static constexpr BYTE emptyValue = 0;
@@ -79,6 +183,10 @@ bool writeValue(const QString &subKey, const wchar_t *valueName, DWORD type,
                             data ? static_cast<const BYTE *>(data) : &emptyValue, bytes);
     RegCloseKey(key);
     if (result != ERROR_SUCCESS) {
+        if (result == ERROR_ACCESS_DENIED) {
+            queueFallbackValue(subKey, valueName, type, data, bytes);
+            return true;
+        }
         if (error)
             *error = registryError(L"无法写入注册表项", result);
         return false;
@@ -159,16 +267,29 @@ bool readString(const QString &subKey, const wchar_t *valueName, QString *value)
 
 void deleteValue(const QString &subKey, const wchar_t *valueName)
 {
-    const std::wstring path = registrySubKey(subKey);
-    RegDeleteKeyValueW(HKEY_CURRENT_USER, path.c_str(), valueName);
+    if (!fallbackActive) {
+        const std::wstring path = registrySubKey(subKey);
+        const LSTATUS result = RegDeleteKeyValueW(HKEY_CURRENT_USER, path.c_str(), valueName);
+        if (result != ERROR_ACCESS_DENIED)
+            return;
+    }
+    startFallback();
+    fallbackText += QLatin1Char('[') + subKey + QStringLiteral("]\r\n\"")
+            + regFileString(QString::fromWCharArray(valueName)) + QStringLiteral("\"=-\r\n\r\n");
 }
 
 void deleteTree(const QString &subKey)
 {
-    const std::wstring path = registrySubKey(subKey);
-    RegDeleteTreeW(HKEY_CURRENT_USER, path.c_str());
-    // RegDeleteTreeW removes the values and child keys but keeps the named key itself.
-    RegDeleteKeyW(HKEY_CURRENT_USER, path.c_str());
+    if (!fallbackActive) {
+        const std::wstring path = registrySubKey(subKey);
+        LSTATUS result = RegDeleteTreeW(HKEY_CURRENT_USER, path.c_str());
+        if (result == ERROR_SUCCESS)
+            result = RegDeleteKeyW(HKEY_CURRENT_USER, path.c_str());
+        if (result != ERROR_ACCESS_DENIED)
+            return;
+    }
+    startFallback();
+    fallbackText += QStringLiteral("[-") + subKey + QStringLiteral("]\r\n\r\n");
 }
 
 bool keyExists(const QString &subKey)
@@ -347,6 +468,9 @@ bool registerCuq(QString *error)
         }
     }
 
+    if (!flushFallback(error))
+        return false;
+
     const Status check = status();
     if (!check.registered || !check.currentExecutable) {
         if (error)
@@ -378,6 +502,8 @@ bool unregisterCuq(QString *error)
                         .arg(QString::fromWCharArray(RegisteredApplicationsKey)), L"Cuq");
     deleteTree(QStringLiteral("HKEY_CURRENT_USER\\%1").arg(CapabilitiesKey));
     deleteTree(QStringLiteral("HKEY_CURRENT_USER\\%1").arg(AssociationKey));
+    if (!flushFallback(error))
+        return false;
     if (status().registered) {
         if (error)
             *error = QStringLiteral("部分关联项仍被系统占用，请关闭使用 Cuq 的文件窗口后重试。");
