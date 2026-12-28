@@ -5,7 +5,9 @@
 
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QSettings>
 #include <QThreadPool>
+#include <QTimer>
 
 int main(int argc, char *argv[])
 {
@@ -39,6 +41,23 @@ int main(int argc, char *argv[])
     auto *window = QVApplication::newWindow();
     if (!parser.positionalArguments().isEmpty())
         QVApplication::openFile(window, parser.positionalArguments().constFirst(), true);
+
+    // Deterministic entry point for the visual regression captures in docs/. This is dormant
+    // during normal use and only selects a dialog that a user could also open from the UI.
+    const QString captureDialog = qEnvironmentVariable("CUQ_CAPTURE_DIALOG");
+    if (captureDialog == QStringLiteral("settings") || captureDialog == QStringLiteral("about")) {
+        QTimer::singleShot(180, window, [captureDialog, window]() {
+            if (captureDialog == QStringLiteral("settings")) {
+                if (qEnvironmentVariableIsSet("CUQ_CAPTURE_TAB")) {
+                    QSettings settings;
+                    settings.setValue("optionstab", qEnvironmentVariableIntValue("CUQ_CAPTURE_TAB"));
+                }
+                qvApp->openOptionsDialog(window);
+            } else {
+                qvApp->openAboutDialog(window);
+            }
+        });
+    }
 
     const int ret = QApplication::exec();
     // Background tasks create QPixmaps; they must finish while the application object still exists.
