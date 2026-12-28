@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(qView VERSION 7.0 LANGUAGES CXX)
+project(Cuq VERSION 7.0 LANGUAGES CXX)
 
 # Optional test building
 option(BUILD_TESTS "Build tests" OFF)
@@ -129,13 +129,13 @@ endif()
 # Add the executable and link Qt libraries
 set(PROJECT_RESOURCES resources/resources.qrc)
 if(WIN32)
-    set(ICON_PATH_RAW "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/qView.ico")
+    set(ICON_PATH_RAW "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/Cuq.ico")
     string(REPLACE "\\" "\\\\" ICON_PATH "${ICON_PATH_RAW}")
     configure_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/qView.rc.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/qView.rc"
+        "${CMAKE_CURRENT_SOURCE_DIR}/dist/win/Cuq.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/Cuq.rc"
     )
-    list(APPEND PROJECT_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/qView.rc")
+    list(APPEND PROJECT_RESOURCES "${CMAKE_CURRENT_BINARY_DIR}/Cuq.rc")
 endif()
 add_executable(${PROJECT_NAME} ${EXECUTABLE_TYPE} ${PROJECT_SOURCES} ${PROJECT_HEADERS} ${PROJECT_FORMS} ${PROJECT_RESOURCES})
 
@@ -143,7 +143,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Qt${QT_VERSION_MAJOR}::Core Qt${QT
 
 # Set the executable name to lowercase on Linux
 if(UNIX AND NOT APPLE)
-    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "qview")
+    set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "cuq")
 endif()
 
 # Add compile definitions based on options

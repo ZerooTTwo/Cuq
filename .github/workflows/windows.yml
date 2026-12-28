@@ -1,0 +1,72 @@
+name: Build Cuq
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cuq-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Windows x64 release
+    runs-on: windows-2022
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6.8.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_msvc2022_64'
+          modules: 'qtimageformats'
+          cache: true
+
+      - name: Configure
+        shell: pwsh
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+
+      - name: Stage Cuq.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item -LiteralPath build/Release/Cuq.exe -Destination bin/Cuq.exe
+          Get-Item bin/Cuq.exe | Select-Object Name, Length, VersionInfo
+
+      - name: Bundle extra image format plugins
+        shell: pwsh
+        continue-on-error: true
+        run: ./dist/scripts/download-plugins.ps1
+
+      - name: Deploy Qt runtime and OpenSSL
+        shell: pwsh
+        run: ./dist/scripts/windeployqt.ps1
+
+      - name: Check the portable package
+        shell: pwsh
+        run: |
+          if (-not (Test-Path bin/Cuq.exe)) { throw "Cuq.exe was not staged" }
+          if (-not (Test-Path bin/Qt6Core.dll)) { throw "Qt runtime was not deployed" }
+          if (-not (Test-Path bin/platforms/qwindows.dll)) { throw "Qt Windows platform plugin is missing" }
+          Get-ChildItem bin -File | Select-Object Name, Length
+
+      - name: Upload portable Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cuq-windows-x64
+          path: bin/
+          if-no-files-found: error
+          retention-days: 30

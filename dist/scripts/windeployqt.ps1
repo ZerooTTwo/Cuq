@@ -1,43 +1,31 @@
-param
-(
-    $NightlyVersion = ""
-)
+$ErrorActionPreference = 'Stop'
 
 $qtVersion = [version](qmake -query QT_VERSION)
 Write-Host "Detected Qt Version $qtVersion"
 
-if ($env:buildArch -ne 'Arm64') {
-    # Download and extract openssl
-    if ($qtVersion -lt [version]'6.5') {
-        $openSslDownloadUrl = "https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-1.1.1w.zip"
-        $openSslSubfolder = "openssl-1.1\"
-        $openSslFilenameVersion = "1_1"
-    } else {
-        $openSslDownloadUrl = "https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.4.zip"
-        $openSslSubfolder = ""
-        $openSslFilenameVersion = "3"
-    }
-    Write-Host "Downloading $openSslDownloadUrl"
+# Cuq ships as a portable folder. OpenSSL is used for qView's "Open URL" feature.
+# Keep it best-effort so a third-party mirror outage cannot block a finished build.
+$openSslReady = $false
+try {
+    Write-Host "Downloading OpenSSL for Qt's HTTPS support"
     $ProgressPreference = 'SilentlyContinue'
-    Invoke-WebRequest -Uri $openSslDownloadUrl -OutFile openssl.zip
-    7z x -y openssl.zip -o"openssl"
-
-    # Install appropriate binaries for architecture
-    if ($env:buildArch -eq 'X86') {
-        copy "openssl\${openSslSubfolder}x86\bin\libssl-$openSslFilenameVersion.dll" bin
-        copy "openssl\${openSslSubfolder}x86\bin\libcrypto-$openSslFilenameVersion.dll" bin
-    } else {
-        copy "openssl\${openSslSubfolder}x64\bin\libssl-$openSslFilenameVersion-x64.dll" bin
-        copy "openssl\${openSslSubfolder}x64\bin\libcrypto-$openSslFilenameVersion-x64.dll" bin
-    }
+    Invoke-WebRequest -Uri "https://download.firedaemon.com/FireDaemon-OpenSSL/openssl-3.5.4.zip" -OutFile openssl.zip
+    7z x -y openssl.zip -o"openssl" | Out-Null
+    Copy-Item "openssl\x64\bin\libssl-3-x64.dll" bin
+    Copy-Item "openssl\x64\bin\libcrypto-3-x64.dll" bin
+    $openSslReady = $true
+} catch {
+    Write-Warning "OpenSSL could not be bundled: $($_.Exception.Message)"
 }
 
 # Run windeployqt
-$isCrossCompile = $env:buildArch -eq 'Arm64'
-$winDeployQt = $isCrossCompile ? "$(qmake -query QT_HOST_PREFIX)\bin\windeployqt" : "windeployqt"
-$argQtPaths = $isCrossCompile ? "--qtpaths=$env:QT_ROOT_DIR\bin\qtpaths.bat" : $null
-$argForceOpenSsl = $qtVersion -ge [version]'6.8' ? "--force-openssl" : $null
-& $winDeployQt $argQtPaths $argForceOpenSsl --no-compiler-runtime "bin\qView.exe"
+$windeployArgs = @("--release", "--no-compiler-runtime", "--no-system-d3d-compiler", "--no-opengl-sw")
+if ($openSslReady -and $qtVersion -ge [version]'6.8') {
+    $windeployArgs += "--force-openssl"
+}
+$windeployArgs += "bin\Cuq.exe"
+& windeployqt @windeployArgs
+if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
 
 $imfDir = "bin\imageformats"
 if ((Test-Path "$imfDir\kimg_tga.dll") -and (Test-Path "$imfDir\qtga.dll")) {
@@ -45,11 +33,4 @@ if ((Test-Path "$imfDir\kimg_tga.dll") -and (Test-Path "$imfDir\qtga.dll")) {
     Write-Output "Removing duplicate TGA plugin"
     Remove-Item "$imfDir\qtga.dll"
 }
-
-if ($NightlyVersion -eq '') {
-    # Call innomake if we are not building a nightly version (no version passed)
-    & "dist/scripts/innomake.ps1"
-} else {
-    # Do renaming-y stuff otherwise
-    mv bin\qView.exe "bin\qView-nightly-$NightlyVersion.exe"
-}
+Write-Host "Cuq runtime deployed to bin\"
