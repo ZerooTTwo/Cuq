@@ -81,23 +81,25 @@ jobs:
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (-not (Test-Path $iscc)) { throw "ISCC.exe was not found at $iscc" }
           $bin = (Resolve-Path 'bin').Path
-          & $iscc "/Qp" "/DAppVersion=1.0.0" "/DSourceDir=$bin" "installer\Cuq.iss"
+          & $iscc "/Qp" "/DAppVersion=1.0.1" "/DSourceDir=$bin" "installer\Cuq.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path 'installer\output\Cuq-Setup-x64.exe')) { throw "Installer was not created" }
-          Get-Item 'installer\output\Cuq-Setup-x64.exe' | Select-Object Name, Length, VersionInfo
+          if (-not (Test-Path 'installer\output\Cuq-Setup-x64-1.0.1.exe')) { throw "Installer was not created" }
+          $installer = Get-Item 'installer\output\Cuq-Setup-x64-1.0.1.exe'
+          if ($installer.VersionInfo.ProductVersion -ne '1.0.1') { throw "Unexpected installer version: $($installer.VersionInfo.ProductVersion)" }
+          $installer | Select-Object Name, Length, VersionInfo
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Cuq-Setup-x64
-          path: installer/output/Cuq-Setup-x64.exe
+          name: Cuq-Setup-x64-1.0.1
+          path: installer/output/Cuq-Setup-x64-1.0.1.exe
           if-no-files-found: error
           retention-days: 30
 
       - name: Smoke-test installer, association task, and uninstall
         shell: pwsh
         run: |
-          $setup = (Resolve-Path 'installer\output\Cuq-Setup-x64.exe').Path
+          $setup = (Resolve-Path 'installer\output\Cuq-Setup-x64-1.0.1.exe').Path
           # Deliberately omit /DIR: verify the real per-user default directory.
           $testDir = Join-Path $env:LOCALAPPDATA 'Programs\Cuq'
           if (Test-Path $testDir) { throw "Default install directory already exists: $testDir" }

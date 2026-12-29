@@ -63,9 +63,9 @@ Cuq 是 **qView 7.0 的社区衍生版**，不是换皮或简单改名的压缩�
 
 <p align="center"><img src="docs/cuq-installer.png" alt="Cuq 中文安装向导：欢迎页与选择附加任务页，可勾选关联常见图片文件（用 Cuq 打开）" width="920"></p>
 
-发布产物为 **`Cuq-Setup-x64.exe`**，面向 Windows 10（1809+）/ Windows 11 x64。安装程序由 Inno Setup 构建，向导、任务说明、开始菜单项与卸载器均为简体中文：
+发布产物为 **`Cuq-Setup-x64-1.0.1.exe`**，面向 Windows 10（1809+）/ Windows 11 x64。安装程序由 Inno Setup 构建，向导、任务说明、开始菜单项与卸载器均为简体中文：
 
-1. 运行 `Cuq-Setup-x64.exe`。安装为**当前用户**安装，无需管理员权限；默认目录为 `%LOCALAPPDATA%\Programs\Cuq`，也可以自行更改。
+1. 运行 `Cuq-Setup-x64-1.0.1.exe`。安装为**当前用户**安装，无需管理员权限；默认目录为 `%LOCALAPPDATA%\Programs\Cuq`，也可以自行更改。可在文件属性→详细信息中确认产品版本为 `1.0.1`。
 2. 在 **选择附加任务** 页面确认已勾选 **「关联常见图片文件（用 Cuq 打开）」**。这是安装时唯一的可选项，默认勾选；不想要文件关联时取消勾选即可。
 3. 安装器会把完整的便携运行时（`Cuq.exe`、Qt 6.8 DLL、平台与图像格式插件）部署到安装目录。勾选关联时，会调用 `Cuq.exe --register-image-app` 在当前用户下登记「用 Cuq 打开」、右键菜单和 Windows 图片应用能力。
 4. 安装完成后可直接启动 Cuq；之后可随时在 **设置 → 05 图片关联** 中补做关联、撤销接管，或点击 **打开默认应用** 在 Windows 设置里把 Cuq 选为默认图片查看器。
@@ -133,7 +133,7 @@ Cuq 不是只能手工拖入图片的查看器。打开 **设置 → 05 图片�
 
 ## 下载与运行
 
-**Windows x64 安装版（推荐）**：从 [GitHub Actions](https://github.com/ZerooTTwo/Cuq/actions/workflows/windows.yml) 最新成功构建的 `Cuq-Setup-x64` artifact 下载安装程序并运行；安装时可按需勾选图片文件关联。
+**Windows x64 安装版（推荐）**：从 [GitHub Actions](https://github.com/ZerooTTwo/Cuq/actions/workflows/windows.yml) 最新成功构建的 `Cuq-Setup-x64-1.0.1` artifact 下载安装程序并运行；安装时可按需勾选图片文件关联。
 
 **Windows x64 便携版**：从 [GitHub Actions](https://github.com/ZerooTTwo/Cuq/actions/workflows/windows.yml) 最新成功构建的 `Cuq-windows-x64` artifact 下载并解压，双击 `Cuq.exe` 即可，无需安装 Qt。
 
@@ -183,8 +183,8 @@ Copy-Item build/Release/Cuq.exe bin/Cuq.exe
 安装程序需要额外安装 [Inno Setup 6](https://jrsoftware.org/isinfo.php)（CI 使用 6.7.1）。在已经部署好运行时的目录（默认 `bin`）之后，可用 `ISCC.exe` 编译 `installer/Cuq.iss`：
 
 ```powershell
-ISCC.exe /Qp /DSourceDir="D:\path\to\Cuq\bin" /DAppVersion=1.0.0 installer\Cuq.iss
-# 输出：installer\output\Cuq-Setup-x64.exe
+ISCC.exe /Qp /DSourceDir="D:\path\to\Cuq\bin" /DAppVersion=1.0.1 installer\Cuq.iss
+# 输出：installer\output\Cuq-Setup-x64-1.0.1.exe
 ```
 
 CI 在构建安装器后还会做两轮真实静默安装测试：

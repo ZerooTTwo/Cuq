@@ -2,7 +2,7 @@
 ; 使用 Inno Setup 6 编译；CI 通过 /DAppVersion=... 覆盖版本号。
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\bin"
@@ -36,7 +36,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=output
-OutputBaseFilename=Cuq-Setup-x64
+OutputBaseFilename=Cuq-Setup-x64-{#AppVersion}
 SetupIconFile=..\dist\win\Cuq.ico
 UninstallDisplayIcon={app}\Cuq.exe
 UninstallDisplayName=Cuq 图片查看器
