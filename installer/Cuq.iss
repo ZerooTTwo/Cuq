@@ -1,4 +1,4 @@
-; Cuq — Windows 图片查看器安装程序
+﻿; Cuq — Windows 图片查看器安装程序
 ; 使用 Inno Setup 6 编译；CI 通过 /DAppVersion=... 覆盖版本号。
 
 #ifndef AppVersion
