@@ -1,4 +1,4 @@
-﻿; Cuq — Windows 图片查看器安装程序
+; Cuq — Windows 图片查看器安装程序
 ; 使用 Inno Setup 6 编译；CI 通过 /DAppVersion=... 覆盖版本号。
 
 #ifndef AppVersion
@@ -27,7 +27,9 @@ VersionInfoCompany={#AppPublisher}
 VersionInfoDescription=Cuq 图片查看器安装程序
 VersionInfoProductName={#AppName}
 VersionInfoProductVersion={#AppVersion}
-DefaultDirName={autopf}\Cuq
+; 明确使用当前用户目录：{autopf} 在部分 Inno Setup/运行环境组合下会解析成
+; C:\Program Files，而本安装器是 lowest 权限的 per-user 安装，无法写入那里。
+DefaultDirName={localappdata}\Programs\Cuq
 DefaultGroupName=Cuq
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -48,7 +50,8 @@ SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
 SetupLogging=yes
-UsePreviousAppDir=yes
+; 不使用旧的 Program Files 安装记录，避免升级时沿用无写权限的目录。
+UsePreviousAppDir=no
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "languages\ChineseSimplified.isl"

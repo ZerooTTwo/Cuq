@@ -98,9 +98,11 @@ jobs:
         shell: pwsh
         run: |
           $setup = (Resolve-Path 'installer\output\Cuq-Setup-x64.exe').Path
-          $testDir = Join-Path $env:RUNNER_TEMP 'CuqInstallTest'
+          # Deliberately omit /DIR: verify the real per-user default directory.
+          $testDir = Join-Path $env:LOCALAPPDATA 'Programs\Cuq'
+          if (Test-Path $testDir) { throw "Default install directory already exists: $testDir" }
           $log = Join-Path $env:RUNNER_TEMP 'cuq-install.log'
-          $installArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=associate', "/DIR=$testDir", "/LOG=$log")
+          $installArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=associate', "/LOG=$log")
           $p = Start-Process -FilePath $setup -ArgumentList $installArgs -PassThru -Wait
           if ($p.ExitCode -ne 0) {
             if (Test-Path $log) { Get-Content $log -Tail 100 }
@@ -117,7 +119,7 @@ jobs:
             if (-not (Test-Path "HKCU:\Software\Classes\SystemFileAssociations\$ext\shell\Cuq")) { throw "Missing Cuq context menu for $ext" }
             if ((Get-ItemProperty "HKCU:\Software\Classes\$ext\OpenWithProgids").PSObject.Properties.Name -notcontains 'Cuq.Image') { throw "Missing OpenWith entry for $ext" }
           }
-          Write-Host 'Install with association task: OK'
+          Write-Host "Default per-user install with association task: OK ($testDir)"
 
           $uninstaller = Join-Path $testDir 'unins000.exe'
           $u = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
