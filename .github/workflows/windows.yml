@@ -70,3 +70,75 @@ jobs:
           path: bin/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.7.1 --force -y --no-progress
+
+      - name: Build Chinese Windows installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe was not found at $iscc" }
+          $bin = (Resolve-Path 'bin').Path
+          & $iscc "/Qp" "/DAppVersion=1.0.0" "/DSourceDir=$bin" "installer\Cuq.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'installer\output\Cuq-Setup-x64.exe')) { throw "Installer was not created" }
+          Get-Item 'installer\output\Cuq-Setup-x64.exe' | Select-Object Name, Length, VersionInfo
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cuq-Setup-x64
+          path: installer/output/Cuq-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Smoke-test installer, association task, and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path 'installer\output\Cuq-Setup-x64.exe').Path
+          $testDir = Join-Path $env:RUNNER_TEMP 'CuqInstallTest'
+          $log = Join-Path $env:RUNNER_TEMP 'cuq-install.log'
+          $installArgs = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=associate', "/DIR=$testDir", "/LOG=$log")
+          $p = Start-Process -FilePath $setup -ArgumentList $installArgs -PassThru -Wait
+          if ($p.ExitCode -ne 0) {
+            if (Test-Path $log) { Get-Content $log -Tail 100 }
+            throw "Silent install failed with exit code $($p.ExitCode)"
+          }
+          if (-not (Test-Path "$testDir\Cuq.exe")) { throw 'Installed Cuq.exe is missing' }
+          if (-not (Test-Path "$testDir\unins000.exe")) { throw 'Uninstaller is missing' }
+          if ((Get-FileHash "$testDir\Cuq.exe").Hash -ne (Get-FileHash 'bin\Cuq.exe').Hash) { throw 'Installed executable differs from build output' }
+          $command = (Get-ItemProperty 'HKCU:\Software\Classes\Cuq.Image\shell\open\command').'(default)'
+          if ($command -notlike "*$testDir\Cuq.exe*") { throw "Unexpected association command: $command" }
+          $registered = (Get-ItemProperty 'HKCU:\Software\RegisteredApplications').Cuq
+          if ($registered -ne 'Software\Cuq\Capabilities') { throw 'Cuq was not registered as an application capability' }
+          foreach ($ext in @('.jpg', '.png', '.webp')) {
+            if (-not (Test-Path "HKCU:\Software\Classes\SystemFileAssociations\$ext\shell\Cuq")) { throw "Missing Cuq context menu for $ext" }
+            if ((Get-ItemProperty "HKCU:\Software\Classes\$ext\OpenWithProgids").PSObject.Properties.Name -notcontains 'Cuq.Image') { throw "Missing OpenWith entry for $ext" }
+          }
+          Write-Host 'Install with association task: OK'
+
+          $uninstaller = Join-Path $testDir 'unins000.exe'
+          $u = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
+          if ($u.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($u.ExitCode)" }
+          for ($i = 0; $i -lt 60 -and (Test-Path "$testDir\Cuq.exe"); $i++) { Start-Sleep -Milliseconds 500 }
+          if (Test-Path "$testDir\Cuq.exe") { throw 'Cuq.exe remained after uninstall' }
+          if (Test-Path 'HKCU:\Software\Classes\Cuq.Image') { throw 'Image ProgID remained after uninstall' }
+          if ((Test-Path 'HKCU:\Software\Classes\SystemFileAssociations\.jpg\shell\Cuq')) { throw 'JPG context menu remained after uninstall' }
+          if ((Get-ItemProperty 'HKCU:\Software\RegisteredApplications').PSObject.Properties.Name -contains 'Cuq') { throw 'RegisteredApplications entry remained after uninstall' }
+          Write-Host 'Uninstall and association cleanup: OK'
+
+          $noAssocDir = Join-Path $env:RUNNER_TEMP 'CuqInstallNoAssoc'
+          $log2 = Join-Path $env:RUNNER_TEMP 'cuq-install-noassoc.log'
+          $installNoAssoc = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TASKS=""', "/DIR=$noAssocDir", "/LOG=$log2")
+          $p2 = Start-Process -FilePath $setup -ArgumentList $installNoAssoc -PassThru -Wait
+          if ($p2.ExitCode -ne 0) {
+            if (Test-Path $log2) { Get-Content $log2 -Tail 100 }
+            throw "Silent install without association failed with exit code $($p2.ExitCode)"
+          }
+          if (-not (Test-Path "$noAssocDir\Cuq.exe")) { throw 'No-association install did not place Cuq.exe' }
+          if (Test-Path 'HKCU:\Software\Classes\Cuq.Image') { throw 'Association was registered even when the task was cleared' }
+          $u2 = Start-Process -FilePath (Join-Path $noAssocDir 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -PassThru -Wait
+          if ($u2.ExitCode -ne 0) { throw "No-association uninstall failed with exit code $($u2.ExitCode)" }
+          Write-Host 'Install without association task: OK'
